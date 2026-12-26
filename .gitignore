@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets & environment (C11)
+.env
+*.key
+*.pem
+kaggle.json
+
+# Everything downloaded by scripts/download_from_drive.py (keep folder README.md files in Git)
+data/raw/
+data/processed/*
+!data/processed/README.md
+data/manifests/*
+!data/manifests/README.md
+data/rag_index/*
+!data/rag_index/README.md
+data/planning/*.db
+data/planning/*.sqlite
+
+models/vision/*
+!models/vision/README.md
+models/extraction/*
+!models/extraction/README.md
+
+notebooks/*
+!notebooks/README.md
+
+shared_docs/vision/*
+!shared_docs/vision/README.md
+
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
