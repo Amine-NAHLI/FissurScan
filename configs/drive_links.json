@@ -1,0 +1,37 @@
+{
+  "_instructions": "Liens publics Google Drive de l'equipe FissurScan. Lancez: scripts\\download_from_drive.bat (ou python scripts/download_from_drive.py)",
+  "data_zip": {
+    "url": "https://drive.google.com/drive/folders/1AklCj7SgxutzMquTc0j5omz3efVTR8u7?usp=sharing",
+    "type": "folder_zip",
+    "target_dir": "data",
+    "description": "Dossier Drive 'data' contenant fissurscan_vision_data.zip -> extrait data/processed/ et data/manifests/"
+  },
+  "vision_checkpoints": {
+    "url": "https://drive.google.com/drive/folders/1BCUK--DQjT-6j8OrK3vvNbE_SU4oe7rN?usp=sharing",
+    "type": "folder",
+    "target_dir": "models/vision",
+    "expected_files": [
+      "cnn_scratch_best.pt",
+      "pretrained_best.pt",
+      "vision_config.json"
+    ],
+    "sha256": {
+      "cnn_scratch_best.pt": "93db3002ac55edda1c7079fbe625ad1787966986eee241cfebe83f9dd842eb7b",
+      "pretrained_best.pt": "0e47f6be7b6b68984576f23bcbc689ca95f3d683ba38d092438f15810c3db59a",
+      "vision_config.json": "1d24f7b8606bd2b3786339ba79f11b2c8db0caa59e8ab3f20b2a48a8637e7e29"
+    },
+    "description": "Dossier Drive 'checkpoints' -> telecharge les poids PyTorch et vision_config.json dans models/vision/"
+  },
+  "vision_reports": {
+    "url": "https://drive.google.com/drive/folders/1b_zxAtvFYu3U2x7vIwX20pDBbTVvibTq?usp=sharing",
+    "type": "folder",
+    "target_dir": "shared_docs",
+    "description": "Dossier Drive 'reports' -> telecharge vision/ (CSV, matrices, Grad-CAM, erreurs) dans shared_docs/vision/"
+  },
+  "notebooks": {
+    "url": "https://drive.google.com/drive/folders/1yGNlA_2LEOOwcG0ERE75_HngOWDpH_Rh?usp=sharing",
+    "type": "folder",
+    "target_dir": "notebooks",
+    "description": "Dossier Drive 'notebooks' -> telecharge les notebooks Colab executes dans notebooks/"
+  }
+}
