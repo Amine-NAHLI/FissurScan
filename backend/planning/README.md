@@ -1,3 +1,10 @@
 # `backend/planning/`
 
-Futur module **Planning SQLite** (Semaine 7) : gestion du calendrier des prochaines inspections dans `data/planning/fissurscan.db`, historique par ouvrage (**F14**) et gestion propre des pannes (**F12**).
+Module **Planning** (F12, F14) :
+
+- `store.py` : liste des 30 ouvrages fictifs (carte, coordonnées `x_fictif`/`y_fictif`),
+  historique par ouvrage, proposition de date, outbox local si la base est injoignable.
+- SQLite actuel : `data/planning/fissurscan.db` (Neon sera branché avec E1 / B1).
+- TEST-07 : panne simulée → observation conservée + erreur signalée.
+
+E1 branchera `/api/planning`, `/api/history/{ouvrage_id}`, `/api/ouvrages`.
