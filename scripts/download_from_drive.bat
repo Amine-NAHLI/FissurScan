@@ -7,22 +7,28 @@ set "PROJECT_ROOT=%CD%"
 echo === FissurScan : Verification des dossiers et telechargement depuis Google Drive ===
 echo Dossier projet : %PROJECT_ROOT%
 
-REM Detect Python executable (prefer local venv if present, else PATH python or py -3)
+REM Detect Python executable (prefer local venv if present, else PATH python, python3, or py -3)
+REM Test execution to ignore Microsoft Store WindowsApps stub
 set "PY_CMD="
-if exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
-    set "PY_CMD="%PROJECT_ROOT%\.venv\Scripts\python.exe""
-) else if exist "%PROJECT_ROOT%\venv\Scripts\python.exe" (
-    set "PY_CMD="%PROJECT_ROOT%\venv\Scripts\python.exe""
-) else (
-    where python >nul 2>&1
-    if !ERRORLEVEL!==0 (
-        set "PY_CMD=python"
-    ) else (
-        where py >nul 2>&1
-        if !ERRORLEVEL!==0 (
-            set "PY_CMD=py -3"
+for %%P in (
+    "%PROJECT_ROOT%\.venv\Scripts\python.exe"
+    "%PROJECT_ROOT%\venv\Scripts\python.exe"
+    "python"
+    "python3"
+) do (
+    if not defined PY_CMD (
+        if exist %%P (
+            %%P -c "import sys; assert sys.version_info >= (3, 8)" >nul 2>&1
+            if !ERRORLEVEL!==0 set "PY_CMD=%%P"
+        ) else (
+            %%~P -c "import sys; assert sys.version_info >= (3, 8)" >nul 2>&1
+            if !ERRORLEVEL!==0 set "PY_CMD=%%~P"
         )
     )
+)
+if not defined PY_CMD (
+    py -3 -c "import sys; assert sys.version_info >= (3, 8)" >nul 2>&1
+    if !ERRORLEVEL!==0 set "PY_CMD=py -3"
 )
 
 if not defined PY_CMD (
@@ -56,4 +62,4 @@ if !EXIT_CODE!==0 (
 )
 
 popd
-exit /b !EXIT_CODE%
+exit /b !EXIT_CODE!
