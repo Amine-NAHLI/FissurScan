@@ -9,22 +9,26 @@ du basique et important vers le produit complet, au lieu d'une répartition par 
 
 ## 1. Principe : construire par builds
 
-| Build | Nom | Responsable principal | Résultat démontrable |
+| Build | Nom | Pilote de démo | Résultat démontrable |
 |---|---|---|---|
-| **B1** | Fondation | Étudiant 1 | Accueil + login + rôles, schéma Neon, API REST de base |
-| **B2** | Cœur du produit | Étudiant 2 | Dashboard + fonction principale IA (Vision orchestrée) |
-| **B3** | Intelligence complète | Étudiant 3 | RAG cité, extraction LoRA, priorité, planning, agent complet |
-| **B4** | Finition & livraison | Étudiant 4 | Validation ingénieur, PDF, tests, évaluations, soutenance |
+| **B1** | Fondation | E1 | Accueil + login + rôles, schéma Neon, API REST de base |
+| **B2** | Cœur du produit | E4 | Photo analysée (Vision) + premier RAG à 5 passages |
+| **B3** | Intelligence complète | E1 | RAG cité, LoRA, priorité, planning, agent complet |
+| **B4** | Finition & livraison | E4 | Validation, PDF, tests, évaluations, soutenance |
+
+Les builds restent l’ordre de livraison. Le travail est réparti **par module IA**, pas « 1 étudiant = 1 build ».
+Chaque membre a un impact IA défendable à l’oral.
 
 Règles :
 
 - Chaque build se termine par une **démo de 5 minutes** devant les 4. Pas de merge silencieux.
 - Les builds **se chevauchent** : pendant qu'un build se termine, le suivant se prépare.
   Personne n'attend son tour.
-- Le responsable d'un build écrit le code principal ; un autre **relit**, un autre **teste**,
-  le quatrième prépare le build suivant.
+- Chaque membre code son module IA + l’API / l’écran associés. Un autre **relit**, un autre **teste**.
 - Tout le monde touche à tout (UI, backend, IA) : en soutenance, chacun explique **tout**
   le projet et peut faire une modification en direct.
+- L’IA Vision déjà livrée (modèles, Grad-CAM, doute, C3/C4) a été faite par **E4**.
+  E4 continue ce module jusqu’à l’API, l’UI et l’éval.
 - `main` reste installable en 5 commandes à tout moment (C9), Neon et Ollama compris.
 - Aucun secret dans Git (C11) : `DATABASE_URL`, mots de passe et clés uniquement en `.env` local.
 - Le jeu de **test** ne sert jamais à régler un modèle ni un seuil (Vision, RAG, LoRA).
@@ -66,13 +70,24 @@ La matrice complète des exigences est en **section 17**.
 
 Options O1 (segmentation), O2 (darija), O3 (MCP) : seulement si F1–F16 et A1–A7 avancent.
 
+## 2b. Répartition équitable E1–E4
+
+| Rôle | Impact IA | Code principal restant | Déjà fait |
+|---|---|---|---|
+| **E1 — API, auth, agent** | Agent LangGraph, LLM local, sécurité F13, `/api/chat` | Neon, login, rôles, agent v1 puis agent 5 outils, validation F16 | — |
+| **E2 — RAG & prompts** | Embeddings, FAISS, citations, refus, Rappel@5 | Premier RAG B2, F6–F8, notebook 03, dashboard / historique | Scripts corpus / index (à brancher) |
+| **E3 — LoRA, priorité, planning** | Fine-tuning LoRA/QLoRA, JSON F5, few-shot vs adapté | 400 notes, notebook 04, `/api/extract`, priorité, planning, panne F12, carte | Scripts fictifs / SQLite data (à brancher Neon) |
+| **E4 — Vision ML** | CrackCNN, ResNet-34, Grad-CAM, doute, calibration | Runtime, `/api/analyze`, suppression photo, UI Vision, tests Vision, PDF avec CAM, erreurs Vision | **Oui : entraînement, C3, C4, F1–F4 librairie** |
+
+Charge : E4 n’est plus cantonné à la rédaction. E3 ne porte plus tout le B3. E1 a un vrai module IA (agent), pas seulement le login.
+
 ## 3. État actuel (point de départ)
 
 | Bloc | Statut |
 |---|---|
 | Dépôt, README, Drive, scripts Vision | Fait |
-| Code Vision F1–F4 (tuilage, Top-3, Grad-CAM, doute) | Fait (`backend/vision/`) |
-| Modèles CrackCNN + ResNet-34 entraînés | Fait, hors Git (Drive : `cnn_scratch_best.pt`, `pretrained_best.pt`, `vision_config.json`) |
+| Code Vision F1–F4 (tuilage, Top-3, Grad-CAM, doute) | Fait par E4 (`backend/vision/`) |
+| Modèles CrackCNN + ResNet-34 entraînés | Fait par E4, hors Git (Drive : `cnn_scratch_best.pt`, `pretrained_best.pt`, `vision_config.json`) |
 | Notebooks Colab Vision 01/02 | Faits, hors Git |
 | Jeux Vision `sdnet2018_balanced`, `external_50`, `doubt_20` | Faits, hors Git (Drive) |
 | Résultats C3 / Grad-CAM / erreurs Vision | Faits, hors Git (`shared_docs/vision/`) |
@@ -152,18 +167,18 @@ Le 25 déc. 2026, Pr. HAJJI a indiqué d'ignorer le planning 8 semaines du descr
 remise et soutenance seront communiquées séparément. On garde donc l'**ordre** B1 → B4,
 à caler sur les dates officielles dès qu'elles tombent.
 
-| Phase | Build principal | En parallèle (préparation du suivant) | Checkpoint |
+| Phase | Build principal | En parallèle | Checkpoint |
 |---|---|---|---|
-| Démarrage | **B1 Fondation** | B2 : runtime Vision + maquette dashboard ; B3 : collecte corpus | Login 2 rôles sur les 4 PC |
-| Ensuite | **B2 Cœur IA** | B3 : corpus/index RAG, 400 notes ; B4 : plan de tests | Photo analysée + premier RAG (passages consultables) |
-| Ensuite | **B3 Intelligence** | B4 : évaluations, début rapport | 3 scénarios officiels OK |
-| Fin | **B4 Finition** | Tous : répétition soutenance + modif live | Livraison + oral 30 min |
+| Démarrage | **B1** E1 auth/Neon/API | E4 runtime Vision ; E2 corpus RAG ; E3 notes + LoRA | Login 2 rôles sur les 4 PC |
+| Ensuite | **B2** E4 Vision API + E2 premier RAG | E3 baseline LoRA ; E1 agent v1 | Photo analysée + 5 passages RAG |
+| Ensuite | **B3** E2 RAG, E3 LoRA/planning, E1 agent | E4 PDF CAM + erreurs Vision | 3 scénarios officiels OK |
+| Fin | **B4** E1 validation, E4 PDF, tous tests/rapport | Tous : soutenance + modif live | Livraison + oral 30 min |
 
 Réunion courte 3×/semaine : blocages, démo 5 min, prochain ticket.
 
 ---
 
-## 6. BUILD 1 — Fondation (responsable : étudiant 1)
+## 6. BUILD 1 — Fondation (pilote : E1)
 
 **UI de base + backend de base. Le basique et important d'abord, pas encore d'IA.**
 Couvre A1, A2, A3, A7 (début). Anciennes tâches T00–T03.
@@ -189,7 +204,7 @@ Contrôles B1.1 :
 
 **DoD :** `vision_ready: true` sur les 4 machines ; C4 OK ; notebooks 01/02 et tableau C3 présents.
 
-### B1.2 — Geler les contrats d'interface (étudiant 1, relu par tous)
+### B1.2 — Geler les contrats d'interface (E1, relu par tous)
 
 - JSON d'entrée/sortie de chaque route (section 10), figés pour tous les builds.
 - Codes d'erreur : `400` image invalide, `401` non connecté, `403` rôle insuffisant,
@@ -199,7 +214,7 @@ Contrôles B1.1 :
 
 **DoD :** les 4 codent contre le même contrat ; aucune clé JSON ne change sans accord d'équipe.
 
-### B1.3 — Schéma PostgreSQL Neon (étudiant 1, relu par étudiant 2)
+### B1.3 — Schéma PostgreSQL Neon (E1, relu par E3)
 
 1. Créer le projet Neon Free `fissurscan` (région proche de l'équipe).
 2. `DATABASE_URL` dans `.env` local de chacun ; clé vide dans `.env.example` ; `.gitignore` vérifié.
@@ -213,7 +228,7 @@ Contrôles B1.1 :
 
 **DoD :** les 4 PC se connectent à la même base ; les 2 comptes existent ; aucun secret dans Git.
 
-### B1.4 — Backend de base : API REST (étudiant 1)
+### B1.4 — Backend de base : API REST (E1)
 
 - Structure FastAPI propre : `backend/main.py`, `backend/api/`, `backend/auth/`, `backend/db/`.
 - Routes : `GET /api/health` (avec état DB), `POST /api/auth/login`, `POST /api/auth/logout`,
@@ -223,7 +238,7 @@ Contrôles B1.1 :
 
 **DoD :** Swagger `/docs` montre login + me + ouvrages ; TEST-11/13 verts dès B1. TEST-12 dès B4 si la route n'est pas encore là.
 
-### B1.5 — Pattern UI de base (étudiant 1, relu par étudiant 2)
+### B1.5 — Pattern UI de base (E1, relu par E2)
 
 - Page d'accueil : présentation FissurScan, accès login.
 - Page login : formulaire, erreurs en français, redirection selon le rôle.
@@ -237,19 +252,19 @@ menus différents, page protégée refusée sans login, `/api/health` OK avec Ne
 
 ### En parallèle pendant B1
 
-- Étudiant 2 : chargeur du modèle Vision (`backend/vision/runtime.py`, singleton) + maquette dashboard.
-- Étudiant 3 : collecte du corpus RAG (≥ 20 documents, inventaire licences).
-- Étudiant 4 : plan de tests + squelette du rapport.
+- E4 : runtime Vision (`backend/vision/runtime.py`, singleton) — suite du module déjà entraîné.
+- E2 : brancher le corpus RAG (≥ 20 documents, inventaire) + maquette `search(k=5)`.
+- E3 : vérifier 400 notes / 30 ouvrages + décider le chemin d’inférence LoRA.
 
 ---
 
-## 7. BUILD 2 — Cœur du produit (responsable : étudiant 2)
+## 7. BUILD 2 — Cœur du produit (pilote : E4)
 
 **Dashboard utilisateur + fonction principale IA, branchée sur le Build 1.**
 Couvre F1–F4, début F6 (premier RAG), début F9/F14/F16 (journal), C3/C12 photos, A4 v1.
 Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 
-### B2.1 — Runtime Vision (étudiant 2, relu par étudiant 1)
+### B2.1 — Runtime Vision (E4, relu par E1)
 
 1. `backend/vision/runtime.py` : charger `pretrained_best.pt` + `vision_config.json`
    (`torch.load(..., weights_only=True)` si compatible, CPU par défaut).
@@ -259,7 +274,7 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 
 **DoD :** un script local appelle `predict_photo()` sur 1 image → Top-3 + doute + overlay.
 
-### B2.2 — Route `POST /api/analyze` (F1–F4)
+### B2.2 — Route `POST /api/analyze` (F1–F4) (E4, relu par E1)
 
 1. Utilisateur connecté obligatoire ; JPG/PNG ≤ 10 Mo, type réel vérifié (PIL), nom généré côté serveur.
 2. Appeler `predict_photo()` ; overlay Grad-CAM en base64 redimensionné ou URL `/media/...` (un seul choix).
@@ -271,7 +286,7 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 
 **DoD :** Swagger permet d'uploader une photo et de voir JSON + image CAM ; TEST-01/02/03/14 verts.
 
-### B2.3 — Orchestration de base (agent v1)
+### B2.3 — Orchestration de base (agent v1) (E1, outil Vision fourni par E4)
 
 - Graphe LangGraph minimal : **nœud sécurité d'abord** (chute de béton, déformation,
   évolution rapide, formulations indirectes type « je peux rouvrir le pont ? »)
@@ -284,6 +299,8 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 
 ### B2.4 — Dashboard utilisateur (A4 v1)
 
+E2 : dashboard, historique, upload. E4 : `VisionResult.jsx` (tuiles, Top-3, Grad-CAM, doute, supprimer).
+
 - Écran dashboard selon le rôle : inspecteur (analyser, mes inspections),
   ingénieur (vue globale, validations en attente — remplie en B4).
 - `UploadInspect.jsx` : choix d'ouvrage, input fichier, aperçu, bouton Analyser.
@@ -291,7 +308,7 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 - Historique basique des inspections (qui, quand, quel ouvrage, quel résultat).
 - Bouton supprimer une inspection / photo (C12).
 
-### B2.5 — Preuves Vision déjà entraînées (C2, C3, eval)
+### B2.5 — Preuves Vision déjà entraînées (C2, C3, eval) (E4)
 
 À télécharger depuis Drive et à savoir expliquer, même si l'entraînement est déjà fait :
 
@@ -305,7 +322,7 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 
 **DoD :** un membre peut montrer le tableau C3, les 3 scores d'éval Vision, et la durée d'entraînement.
 
-### B2.6 — Premier RAG (point de contrôle)
+### B2.6 — Premier RAG (point de contrôle) (E2)
 
 Sans attendre F7/F8 complets :
 
@@ -320,18 +337,19 @@ question RAG → 5 passages → login ingénieur voit l'historique.
 
 ### En parallèle pendant B2
 
-- Étudiant 3 : index RAG + 400 notes fictives (préparation B3).
-- Étudiant 4 : tests Vision/auth, scénarios de démo, début des évaluations.
-- Étudiant 1 : relecture, correctifs B1, préparation des écrans B3 (chat, carte).
+- E3 : préparer LoRA (notes, baseline few-shot) + règles de priorité.
+- E1 : correctifs B1, agent v1, squelette `/api/chat`.
+- E4 : tests Vision TEST-01/02/03/14.
+- E2 : dashboard + premier RAG.
 
 ---
 
-## 8. BUILD 3 — Intelligence complète (responsable : étudiant 3)
+## 8. BUILD 3 — Intelligence complète (pilote : E1)
 
 **Le reste de l'IA et du métier, branché sur le Build 2.**
 Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40–T46, T48–T49.
 
-### B3.1 — Corpus et index RAG (F6)
+### B3.1 — Corpus et index RAG (F6) (E2)
 
 1. ≥ 20 guides publics (inspection béton, ponts, chaussées), licence/date/URL vérifiées,
    PDF dans `data/corpus/pdfs/`, inventaire `corpus_inventory.csv` complet, exclus documentés.
@@ -342,7 +360,7 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 
 **DoD :** une question métier renvoie 5 passages consultables avec document + date + page.
 
-### B3.2 — Réponse sourcée et refus (F7, F8)
+### B3.2 — Réponse sourcée et refus (F7, F8) (E2)
 
 - Prompt : répondre uniquement à partir des passages, citer document + date + page/section.
 - Similarité trop basse ou hors sujet → `information non trouvée` (texte exact).
@@ -350,7 +368,7 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 
 **DoD :** 3 questions in-corpus citées ; 3 hors corpus refusées ; TEST-04/05 verts.
 
-### B3.3 — Évaluation RAG (avec étudiants 1 et 4)
+### B3.3 — Évaluation RAG (E2, relecture E1 et E4)
 
 - 40 questions avec passage attendu → Rappel@5, viser ≥ 0,80 (`data/eval/rag_recall40.json`).
 - 3 stratégies de prompt sur 30 questions identiques → tableau + choix justifié.
@@ -358,7 +376,7 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
   viser ≥ 80 % fidèles.
 - Notebook `03_rag_prompt_eval.ipynb` exécuté, seed 42, exports dans `shared_docs/rag/`.
 
-### B3.4 — Extraction de note : données, baseline, LoRA (F5)
+### B3.4 — Extraction de note : données, baseline, LoRA (F5) (E3)
 
 1. Schéma JSON : `{ouvrage, zone, largeur_declaree, evolution}` (+ `missing[]`).
 2. 400 notes fictives : 300 train + 50 val (LLM autorisé) + **50 tests écrits à la main**.
@@ -373,7 +391,7 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 
 **DoD :** l'agent appelle l'extraction sans notebook ; TEST-06 vert.
 
-### B3.5 — Priorité explicable et planning Neon
+### B3.5 — Priorité explicable et planning Neon (E3)
 
 1. Registre de 30 ouvrages fictifs (`data/fictif/registre_ouvrages.json`, ids type `M3`,
    coordonnées fictives pour la carte, aucune localisation réelle — C12).
@@ -385,7 +403,7 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
    panne signalée, rejeu au retour. TEST-07 simule la panne.
 5. Routes `/api/planning`, `/api/history/{ouvrage_id}`, `/api/ouvrages` (filtres priorité/date).
 
-### B3.6 — Agent complet (F9–F13)
+### B3.6 — Agent complet (F9–F13) (E1 ; outils fournis par E2, E3, E4)
 
 - 5 outils typés : `analyser_fissures`, `rechercher_methode`, `extraire_note`,
   `calculer_priorite`, `planifier_inspection`. Journal Neon, plafond 6 appels (C7).
@@ -399,6 +417,8 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 
 ### B3.7 — Écrans B3 : chat, historique, carte (A5, A6)
 
+E1 : chat agent. E2 : historique filtrable. E3 : carte des 30 ouvrages.
+
 - Chat agent avec sources cliquables, priorité expliquée, planning proposé, journal des outils.
 - Historique filtrable par ouvrage / date / priorité.
 - Carte ou plan schématique des 30 ouvrages fictifs, filtres priorité et date de visite,
@@ -409,17 +429,19 @@ dans le navigateur avec les 2 comptes démo, y compris le scénario planning cou
 
 ### En parallèle pendant B3
 
-- Étudiant 4 : suite de tests, évaluations, squelette PDF et rapport.
-- Étudiants 1 et 2 : relecture RAG/extraction, analyse d'erreurs Vision, correctifs dashboard.
+- E4 : tests Vision déjà verts, squelette PDF avec Grad-CAM, début des ≥ 4 erreurs Vision.
+- E2 : eval RAG + relecture extraction.
+- E3 : eval LoRA + TEST-06/07.
+- E1 : eval agent + TEST-08/09/10.
 
 ---
 
-## 9. BUILD 4 — Finition & livraison (responsable : étudiant 4)
+## 9. BUILD 4 — Finition & livraison (pilote : E4)
 
 **Produit fini, prouvé et présentable.** Couvre F15, F16, A4 final.
 Anciennes tâches T45–T47 (validation/PDF), T50–T54.
 
-### B4.1 — Correction, validation, dashboard gestionnaire (F16, A4)
+### B4.1 — Correction, validation, dashboard gestionnaire (F16, A4) (E1)
 
 - `POST /api/validate` : correction + validation, **rôle ingénieur uniquement** (403 inspecteur).
 - Journal complet : qui a lancé chaque outil, qui a corrigé, qui a validé, horodatages.
@@ -427,7 +449,7 @@ Anciennes tâches T45–T47 (validation/PDF), T50–T54.
   validations en attente, prochaines visites.
 - États vides, erreurs, doute, panne, alerte sécurité, accès refusé : tous affichés proprement.
 
-### B4.2 — Rapport PDF (F15)
+### B4.2 — Rapport PDF (F15) (E4, blocs RAG/LoRA/planning fournis par E2/E3)
 
 - `POST /api/report` → PDF local (ReportLab) : tuiles signalées + Grad-CAM, note structurée,
   priorité expliquée, planning proposé, sources RAG, mention d'aide à la décision.
@@ -435,6 +457,9 @@ Anciennes tâches T45–T47 (validation/PDF), T50–T54.
 **DoD :** un PDF s'ouvre et contient les 5 blocs.
 
 ### B4.3 — Qualité : tests et erreurs (C10)
+
+Chaque membre livre les tests de son module. E4 assemble `pytest -q` et rédige les ≥ 4 erreurs Vision
+(fissures manquées, joints). E2 rédige ≥ 3 erreurs RAG. E1 rédige ≥ 3 erreurs agent.
 
 - Suite `pytest -q` ≥ 8 tests (matrice section 12), mocks pour Ollama/Neon/poids Vision
   pour que les tests tournent sur n'importe quel PC.
@@ -594,17 +619,17 @@ Dépendances à ajouter au fil des builds : `sqlalchemy`, `psycopg[binary]`, `py
 
 ## 15. Ordre de démarrage dès maintenant
 
-1. Nommer les responsables B1, B2, B3, B4 (prénoms) et confirmer les dates officielles.
+1. Nommer E1, E2, E3, E4 (prénoms) et confirmer les dates officielles.
 2. B1.1 sur les 4 machines.
-3. Étudiant 1 : schéma Neon + auth + accueil/login (B1.3 → B1.5).
-4. En parallèle : étudiant 2 runtime Vision, étudiant 3 corpus, étudiant 4 plan de tests.
-5. Démo de fin de B1, puis B2 dashboard + Vision + premier RAG + suppression de photo.
+3. E1 : schéma Neon + auth + accueil/login (B1.3 → B1.5).
+4. En parallèle : E4 runtime Vision, E2 corpus/RAG, E3 notes + chemin LoRA.
+5. Démo de fin de B1, puis B2 : E4 Vision API + E2 premier RAG + suppression de photo.
 6. Ne pas commencer l'agent complet avant des outils stables : l'agent orchestre,
    il ne remplace aucun module.
 
 ## 16. Décisions encore à confirmer par l'équipe
 
-- Prénoms des 4 membres et responsable de chaque build (qui prend B1/B2/B3/B4 ?)
+- Prénoms des 4 membres pour E1 (API/agent), E2 (RAG), E3 (LoRA/planning), E4 (Vision)
 - Confirmation que Projet 10 FissurScan est le projet assigné au groupe
 - Dates officielles de remise et de soutenance
 - Lien du dépôt Git
