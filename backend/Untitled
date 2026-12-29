@@ -1,0 +1,9 @@
+
+PS C:\Users\ken> irm https://ollama.com/install.ps1 | iex
+>>> Downloading Ollama for Windows...
+######################################## 100.0%
+>>> Installing Ollama...
+>>> Install complete. Run 'ollama' from the command line.
+PS C:\Users\ken> .
+
+
