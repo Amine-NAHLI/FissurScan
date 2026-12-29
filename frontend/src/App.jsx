@@ -1,43 +1,29 @@
 import { useEffect, useState } from "react";
-import { fetchHealth } from "./api/client.js";
-import UploadInspect from "./components/UploadInspect.jsx";
-import VisionResult from "./components/VisionResult.jsx";
-import AgentChat from "./components/AgentChat.jsx";
-import ValidationLog from "./components/ValidationLog.jsx";
-import PlanningBoard from "./components/PlanningBoard.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import TestDashboard from "./pages/TestDashboard.jsx";
+
+function readRoute() {
+  return window.location.hash === "#/app" ? "app" : "home";
+}
 
 export default function App() {
-  const [health, setHealth] = useState(null);
+  const [route, setRoute] = useState(readRoute);
 
   useEffect(() => {
-    fetchHealth()
-      .then(setHealth)
-      .catch(() => setHealth({ status: "offline" }));
+    const onHashChange = () => setRoute(readRoute());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  return (
-    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <div>
-          <h1 style={{ margin: 0 }}>FissurScan</h1>
-          <p style={{ margin: "4px 0 0", color: "#555" }}>
-            Assistant d'aide à l'inspection du béton (ne remplace pas l'expertise officielle d'un ingénieur).
-          </p>
-        </div>
-        <span>
-          API: {health ? (health.status === "ok" ? "Connectée" : "Hors ligne") : "Chargement..."}
-        </span>
-      </header>
+  if (route === "app") {
+    return <TestDashboard />;
+  }
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <UploadInspect />
-        <VisionResult />
-        <AgentChat />
-        <PlanningBoard />
-      </div>
-      <div style={{ marginTop: 16 }}>
-        <ValidationLog />
-      </div>
-    </main>
+  return (
+    <HomePage
+      onOpenApp={() => {
+        window.location.hash = "#/app";
+      }}
+    />
   );
 }

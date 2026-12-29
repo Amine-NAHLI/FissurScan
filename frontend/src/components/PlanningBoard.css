@@ -1,0 +1,130 @@
+.planning-board {
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff;
+  color: #1b2838;
+}
+
+.planning-board h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.planning-board p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.planning-banner {
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background: #eef4fb;
+  color: #0b3a6e;
+  font-size: 0.92rem;
+}
+
+.planning-banner.error {
+  background: #fdecec;
+  color: #9f1239;
+}
+
+.planning-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.planning-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  min-width: 140px;
+}
+
+.planning-filters select,
+.planning-filters input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #b7c3d0;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.planning-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 360px;
+  max-height: 560px;
+  border: 1px solid #c5d0dc;
+  border-radius: 8px;
+  background:
+    linear-gradient(#e8eef5 1px, transparent 1px) 0 0 / 10% 10%,
+    linear-gradient(90deg, #e8eef5 1px, transparent 1px) 0 0 / 10% 10%,
+    #f7f9fc;
+  overflow: hidden;
+}
+
+.planning-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+
+.planning-marker:focus-visible {
+  outline: 3px solid #0b3a6e;
+  outline-offset: 2px;
+}
+
+.planning-marker[aria-pressed="true"] {
+  outline: 3px solid #0b3a6e;
+}
+
+.planning-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.planning-legend span {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+
+.planning-detail {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+
+.planning-detail h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.planning-detail ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+
+.planning-empty {
+  color: #4b5c73;
+}

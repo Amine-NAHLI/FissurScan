@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from backend.api.e3 import router as e3_router
 from backend.config import MODELS_DIR, ROOT_DIR
 
 app = FastAPI(
@@ -42,6 +43,9 @@ def health() -> dict[str, object]:
             "report",
         ],
     }
+
+
+app.include_router(e3_router)
 
 
 # Serve built React frontend in production if frontend/dist exists

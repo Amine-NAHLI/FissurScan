@@ -121,16 +121,26 @@ def history_for(ouvrage_id: str, db_path: Path | None = None) -> list[dict[str, 
     return [dict(row) for row in rows]
 
 
-def list_planning(db_path: Path | None = None) -> list[dict[str, Any]]:
+def list_planning(
+    db_path: Path | None = None,
+    ouvrage_id: str | None = None,
+) -> list[dict[str, Any]]:
+    query = """
+        SELECT id, ouvrage_id, date_proposee, statut, priorite_niveau, valide_par, inspection_id, commentaire, updated_at
+        FROM planning
+    """
+    params: tuple[Any, ...] = ()
+    if ouvrage_id:
+        query += " WHERE ouvrage_id = ?"
+        params = (ouvrage_id,)
+    query += " ORDER BY date_proposee ASC, id ASC"
     with connect(db_path) as conn:
-        rows = conn.execute(
-            """
-            SELECT id, ouvrage_id, date_proposee, statut, priorite_niveau, valide_par, inspection_id, commentaire, updated_at
-            FROM planning
-            ORDER BY date_proposee ASC, id ASC
-            """
-        ).fetchall()
+        rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
+
+
+def planning_for(ouvrage_id: str, db_path: Path | None = None) -> list[dict[str, Any]]:
+    return list_planning(db_path=db_path, ouvrage_id=ouvrage_id)
 
 
 def propose_visit(

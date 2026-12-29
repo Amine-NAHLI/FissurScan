@@ -1,0 +1,162 @@
+export const ALLOWED_STATES = ["À valider", "Photo incertaine", "Rapport prêt", "Ingénieur requis"];
+
+export const WORKFLOW_STEPS = [
+  { id: "01", title: "PHOTO", text: "Ajoutez une image de l’ouvrage." },
+  { id: "02", title: "ZONE REGARDÉE", text: "Le cadre montre où le modèle a regardé." },
+  { id: "03", title: "SOURCES CITÉES", text: "Références, normes et photos à l’appui." },
+  { id: "04", title: "RAPPORT À VALIDER", text: "L’ingénieur corrige, valide et décide." },
+];
+
+export const STRUCTURES = [
+  {
+    id: "pont",
+    letter: "A",
+    type: "PONT",
+    summary: "Tablier — piles — appuis",
+    status: "À valider",
+    figureRight: "OUVRAGE : PONT — RIVE GAUCHE → RIVE DROITE",
+    defaultZoneId: "pile",
+    zones: [
+      {
+        id: "tablier",
+        number: 1,
+        name: "Tablier",
+        panelTitle: "Fissure probable sur le tablier",
+        confidence: 76,
+        state: "À valider",
+        doubt: "Photo lisible",
+        action: "Ingénieur requis",
+        crack: true,
+      },
+      {
+        id: "pile",
+        number: 2,
+        name: "Pile",
+        panelTitle: "Fissure probable sur la photo",
+        confidence: 82,
+        state: "À valider",
+        doubt: "Photo lisible",
+        action: "Ingénieur requis",
+        crack: true,
+      },
+      {
+        id: "mur",
+        number: 3,
+        name: "Mur de soutènement",
+        panelTitle: "Lecture du parement à confirmer",
+        confidence: 61,
+        state: "Photo incertaine",
+        doubt: "Photo ambiguë",
+        action: "Ingénieur requis",
+        crack: false,
+      },
+      {
+        id: "chaussee",
+        number: 4,
+        name: "Chaussée",
+        panelTitle: "Surface de chaussée lue, avis provisoire",
+        confidence: 84,
+        state: "Rapport prêt",
+        doubt: "Photo lisible",
+        action: "À valider",
+        crack: false,
+      },
+    ],
+  },
+  {
+    id: "mur",
+    letter: "B",
+    type: "MUR",
+    summary: "Parement — drainage — semelle",
+    status: "Photo incertaine",
+    figureRight: "OUVRAGE : MUR — PAREMENT CÔTÉ TERRE → CÔTÉ AIR",
+    defaultZoneId: "parement",
+    zones: [
+      {
+        id: "parement",
+        number: 1,
+        name: "Parement",
+        panelTitle: "Trace sombre à confirmer sur le parement",
+        confidence: 58,
+        state: "Photo incertaine",
+        doubt: "Joint ou fissure possible",
+        action: "Ingénieur requis",
+        crack: true,
+      },
+      {
+        id: "drainage",
+        number: 2,
+        name: "Drainage",
+        panelTitle: "Zone de drainage lue, avis provisoire",
+        confidence: 64,
+        state: "À valider",
+        doubt: "Photo lisible",
+        action: "Ingénieur requis",
+        crack: false,
+      },
+      {
+        id: "semelle",
+        number: 3,
+        name: "Semelle",
+        panelTitle: "Semelle du mur lue, avis provisoire",
+        confidence: 71,
+        state: "À valider",
+        doubt: "Photo lisible",
+        action: "Ingénieur requis",
+        crack: false,
+      },
+    ],
+  },
+  {
+    id: "chaussee",
+    letter: "C",
+    type: "CHAUSSÉE",
+    summary: "Dalle — joint — rive",
+    status: "Rapport prêt",
+    figureRight: "OUVRAGE : CHAUSSÉE — COUPE TRANSVERSALE",
+    defaultZoneId: "dalle",
+    zones: [
+      {
+        id: "dalle",
+        number: 1,
+        name: "Dalle",
+        panelTitle: "Fissure probable sur la dalle",
+        confidence: 79,
+        state: "Rapport prêt",
+        doubt: "Photo lisible",
+        action: "À valider",
+        crack: true,
+      },
+      {
+        id: "joint",
+        number: 2,
+        name: "Joint",
+        panelTitle: "Joint de chaussée à relire",
+        confidence: 66,
+        state: "Photo incertaine",
+        doubt: "Ombre possible",
+        action: "Ingénieur requis",
+        crack: false,
+      },
+      {
+        id: "rive",
+        number: 3,
+        name: "Rive",
+        panelTitle: "Rive de chaussée lue, avis provisoire",
+        confidence: 73,
+        state: "À valider",
+        doubt: "Photo lisible",
+        action: "Ingénieur requis",
+        crack: false,
+      },
+    ],
+  },
+];
+
+export function getStructure(structureId) {
+  return STRUCTURES.find((item) => item.id === structureId) ?? STRUCTURES[0];
+}
+
+export function getZone(structure, zoneId) {
+  return structure.zones.find((item) => item.id === zoneId) ?? structure.zones[0];
+}

@@ -7,4 +7,6 @@ Module **Planning** (F12, F14) :
 - SQLite actuel : `data/planning/fissurscan.db` (Neon sera branché avec E1 / B1).
 - TEST-07 : panne simulée → observation conservée + erreur signalée.
 
-E1 branchera `/api/planning`, `/api/history/{ouvrage_id}`, `/api/ouvrages`.
+Outil agent : `planifier_inspection`.
+
+Routes branchées : `GET /api/ouvrages`, `GET /api/planning`, `GET /api/history/{ouvrage_id}`, `POST /api/planning/observations`. L'écran carte est `frontend/src/components/PlanningBoard.jsx`.

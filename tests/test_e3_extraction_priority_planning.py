@@ -11,9 +11,14 @@ import pytest
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
+from fastapi.testclient import TestClient
+
 from backend.extraction import extract_note, parse_and_normalize
+from backend.main import app
 from backend.planning.store import history_for, list_ouvrages, record_observation, replay_outbox
-from backend.priority import compute_priority, load_priority_cases
+from backend.planning.tools import planifier_inspection
+from backend.priority import calculer_priorite, compute_priority, load_priority_cases
+from backend.priority.mapping import map_evolution, parse_largeur_mm, priority_inputs_from_extraction
 
 
 def test_parse_extraction_json_with_missing_fields() -> None:
@@ -170,3 +175,89 @@ def test_07_planning_outage_keeps_observation_in_outbox(
     replay = replay_outbox(db_path=db_path, outbox_path=outbox)
     assert replay["replayed"] == 1
     assert replay["remaining"] == 0
+
+
+def test_mapping_largeur_and_evolution_from_extraction() -> None:
+    assert parse_largeur_mm("1 mm (déclarée, non mesurée)") == 1.0
+    assert parse_largeur_mm("0,4 mm (déclarée, non mesurée)") == 0.4
+    assert parse_largeur_mm(None) is None
+    assert map_evolution("s'allonge") == "active_lente"
+    assert map_evolution("stable") == "stable"
+    assert map_evolution("s'élargit rapidement") == "rapide_ou_chute"
+    assert map_evolution(None) == "inconnue"
+
+
+def test_calculer_priorite_from_extraction_never_safe() -> None:
+    extraction = {
+        "ouvrage": "M3",
+        "zone": "parement nord",
+        "largeur_declaree": "1 mm (déclarée, non mesurée)",
+        "evolution": "s'allonge",
+        "missing": [],
+    }
+    result = calculer_priorite(extraction=extraction)
+    inputs = priority_inputs_from_extraction(extraction)
+    assert inputs["fissure_vue"] is True
+    assert inputs["largeur_declaree_mm"] == 1.0
+    assert result["validation_ingenieur"] is True
+    assert result["jamais_sur"] is True
+    assert result["niveau"] != "sur"
+
+
+def test_api_ouvrages_and_history_m3() -> None:
+    client = TestClient(app)
+    listed = client.get("/api/ouvrages")
+    assert listed.status_code == 200
+    payload = listed.json()
+    assert payload["total"] == 30
+    ids = {row["id"] for row in payload["ouvrages"]}
+    assert "M3" in ids
+    history = client.get("/api/history/M3")
+    assert history.status_code == 200
+    body = history.json()
+    assert body["ouvrage_id"] == "M3"
+    assert "historique" in body
+    assert "planning" in body
+
+
+def test_api_priority_and_extract_status() -> None:
+    client = TestClient(app)
+    status = client.get("/api/extract/status")
+    assert status.status_code == 200
+    assert "inference" in status.json()
+    priorite = client.post(
+        "/api/priority",
+        json={
+            "ouvrage_id": "T6",
+            "type_ouvrage": "tablier",
+            "fissure_vue": True,
+            "largeur_declaree_mm": 1.5,
+            "evolution": "inconnue",
+            "doute_vision": False,
+        },
+    )
+    assert priorite.status_code == 200
+    body = priorite.json()
+    assert body["validation_ingenieur"] is True
+    assert body["jamais_sur"] is True
+    assert "sur" != body["niveau"]
+
+
+def test_planifier_inspection_outage_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    db_path = _init_tmp_db(tmp_path, monkeypatch)
+    outbox = tmp_path / "outbox_pending.jsonl"
+    monkeypatch.setattr("backend.planning.store.PLANNING_DB_PATH", db_path)
+    monkeypatch.setattr("backend.planning.store.OUTBOX_PATH", outbox)
+    result = planifier_inspection(
+        {
+            "ouvrage_id": "M3",
+            "note_brute": "Mur M3 fissure declaree 1 mm",
+            "priorite_niveau": "elevee",
+            "priorite_score": 0.75,
+            "delai_recommande_jours": 14,
+        },
+        simulate_outage=True,
+    )
+    assert result["ok"] is False
+    assert result["panne"] is True
+    assert result["outil"] == "planifier_inspection"
