@@ -5,6 +5,9 @@ Version du 2026-12-26, construite à partir du cahier des charges `Projet_10_Fis
 et du plan initial partagé par younes, réorganisée selon son idée : **par builds successifs**,
 du basique et important vers le produit complet, au lieu d'une répartition par modules en silos.
 
+**État technique vérifié le 2026-12-30 :** le projet Neon `fissurscan` existe déjà.
+La section 11 donne son identifiant, le schéma appliqué et les tâches encore ouvertes.
+
 ---
 
 ## 1. Principe : construire par builds
@@ -74,14 +77,14 @@ Options O1 (segmentation), O2 (darija), O3 (MCP) : seulement si F1–F16 et A1�
 
 | Rôle | Impact IA | Code principal restant | Déjà fait |
 |---|---|---|---|
-| **E1 — API, auth, agent** | Agent LangGraph, LLM local, sécurité F13, `/api/chat` | Neon, login, rôles, agent v1 puis agent 5 outils, validation F16 | — |
+| **E1 — API, auth, agent** | Agent LangGraph, LLM local, sécurité F13, `/api/chat` | Connexion applicative à Neon, login, rôles, agent v1 puis agent 5 outils, validation F16 | Projet Neon, schéma et registre créés (section 11) |
 | **E2 — RAG & prompts** | Embeddings, FAISS, citations, refus, Rappel@5 | Premier RAG B2, F6–F8, notebook 03, dashboard / historique | Scripts corpus / index (à brancher) |
-| **E3 — LoRA, priorité, planning** | Fine-tuning LoRA/QLoRA, JSON F5, few-shot vs adapté | 400 notes, notebook 04, `/api/extract`, priorité, planning, panne F12, carte | Scripts fictifs / SQLite data (à brancher Neon) |
+| **E3 — LoRA, priorité, planning** | Fine-tuning LoRA/QLoRA, JSON F5, few-shot vs adapté | Vérifier le parcours complet avec la session E1 dès que l'auth est branchée | Extraction, priorité, carte, store Neon et outbox idempotent prêts ; adaptateur publié sur Drive ; F12 vérifié sur Neon |
 | **E4 — Vision ML** | CrackCNN, ResNet-34, Grad-CAM, doute, calibration | Runtime, `/api/analyze`, suppression photo, UI Vision, tests Vision, PDF avec CAM, erreurs Vision | **Oui : entraînement, C3, C4, F1–F4 librairie** |
 
 Charge : E4 n’est plus cantonné à la rédaction. E3 ne porte plus tout le B3. E1 a un vrai module IA (agent), pas seulement le login.
 
-## 3. État actuel (point de départ)
+## 3. État vérifié au 2026-12-30
 
 | Bloc | Statut |
 |---|---|
@@ -91,14 +94,15 @@ Charge : E4 n’est plus cantonné à la rédaction. E3 ne porte plus tout le B3
 | Notebooks Colab Vision 01/02 | Faits, hors Git |
 | Jeux Vision `sdnet2018_balanced`, `external_50`, `doubt_20` | Faits, hors Git (Drive) |
 | Résultats C3 / Grad-CAM / erreurs Vision | Faits, hors Git (`shared_docs/vision/`) |
-| API FastAPI | Squelette (`/api/health` seulement) |
-| Frontend React | Squelette (5 panneaux placeholder) |
-| RAG, extraction LoRA, priorité, planning, agent, PDF | À faire |
+| API FastAPI | `/api/health` et routes E3 extraction/priorité/planning présentes ; auth, agent, RAG et PDF encore à brancher |
+| Frontend React | Écrans E3 note → priorité → planning et carte fictive présents ; login/dashboard final à faire |
+| Extraction LoRA, priorité, planning | Adaptateur et évaluation présents, trois fichiers publiés sur Drive en lecture par lien ; store Neon prêt, mais l'API reste sur SQLite jusqu'à l'auth E1 |
+| RAG, agent, PDF | Intégration produit encore à faire ; blocs E3 pour le PDF prêts |
 | Comptes, login, rôles, dashboard | À faire → **B1/B2** |
-| PostgreSQL Neon | À faire → **B1** |
+| PostgreSQL Neon | Projet `fissurscan`, 8 tables et 30 ouvrages fictifs créés ; branchement API/auth encore à faire |
 | Suppression de photos (C12) | À faire → **B2** |
-| Corpus ≥ 20 docs, notes fictives, registre 30 ouvrages | À faire → B3 (préparation dès B2) |
-| Tests automatisés (≥ 8), rapport, vidéo, slides | À faire → au fil des builds, finalisés B4 |
+| Corpus ≥ 20 docs, notes fictives, registre 30 ouvrages | Notes/registre E3 présents ; registre de 30 ouvrages chargé dans Neon ; RAG à vérifier par E2 |
+| Tests automatisés (≥ 8), rapport, vidéo, slides | 37 tests E3 passent ; dernière vérification globale : 48 passés, 3 ignorés ; livrables B4 encore à faire |
 | Note de cadrage 2 pages | À vérifier / joindre dans `shared_docs/rapport_final/` dès B1 |
 
 Sur un PC neuf, lancer `scripts\download_from_drive.bat` avant toute inférence Vision.
@@ -118,7 +122,9 @@ FastAPI REST (une seule API)
                      │
                      ▼
 PostgreSQL Neon (base unique)
-  users, sessions, ouvrages, inspections, planning, historique, journal
+  users, sessions, ouvrages, inspections, planning, historique, journal, media_assets
+                     │
+                     └── références des photos, Grad-CAM et PDF dans Cloudinary
                      │
                      ▼
 Agent LangGraph (≤ 6 appels d'outils, alerte sécurité d'abord)
@@ -132,12 +138,12 @@ Agent LangGraph (≤ 6 appels d'outils, alerte sécurité d'abord)
 Stack : React + Vite · FastAPI · PostgreSQL Neon (Free) via SQLAlchemy ·
 PyTorch (Vision) · FAISS + embeddings locaux multilingues (RAG) ·
 Ollama `qwen2.5:3b` (LLM 1B–3B, C5) · LoRA/QLoRA via PEFT · LangGraph ·
-PDF local (ReportLab).
+PDF généré avec ReportLab puis stocké dans Cloudinary.
 
 > **Orchestrateur** : LangGraph + qwen2.5:3b **local** est le cœur (contraintes C5/C11 :
 > LLM 1B–3B, aucun secret, IA locale). Un modèle NVIDIA via API peut être ajouté en **option
 > hors socle** si le professeur l'autorise, mais le produit doit fonctionner sans lui,
-> sans clé API et sans connexion externe autre que Neon.
+> sans clé API de modèle externe. Neon et Cloudinary servent au stockage du produit.
 
 ### Règles Neon / mobile
 
@@ -146,10 +152,13 @@ PDF local (ReportLab).
 - Connexions courtes, aucun polling/keep-alive : un compute Neon qui ne dort jamais
   épuise le quota Free (100 CU-h/mois).
 - Pas de SQL côté client : tout passe par FastAPI. Photos uploadées via l'API.
+- Les photos, images Grad-CAM et PDF sont stockés dans **Cloudinary**. Neon conserve
+  `cloudinary_public_id` et `cloudinary_secure_url` dans `media_assets`, jamais les octets.
 - Si Neon est injoignable : conserver l'observation dans un **outbox local**
   (fichier JSONL rejoué au retour de la base) et signaler la panne (F12).
 - Données toujours fictives, aucune localisation réelle (C12).
-- `DELETE /api/inspections/{id}` : l'auteur ou l'ingénieur supprime la photo, le JSON Vision et les fichiers média liés (C12).
+- `DELETE /api/inspections/{id}` : l'auteur ou l'ingénieur supprime les médias Cloudinary
+  liés via leur `cloudinary_public_id`, puis l'inspection et ses références Neon (C12).
 
 ### Rôles applicatifs
 
@@ -158,8 +167,8 @@ PDF local (ReportLab).
 | `inspecteur` | login, upload photo, note, chat, historique de ses inspections | valider un planning, déclarer un ouvrage sûr |
 | `ingenieur` | tout l'inspecteur + dashboard gestionnaire, correction, validation (F16), PDF, carte | garantir la sécurité d'un ouvrage |
 
-Comptes démo fictifs seedés au premier lancement : `inspecteur.demo` / `ingenieur.demo`,
-mots de passe uniquement en local, jamais dans Git.
+Comptes démo fictifs **à seeder par E1** : `inspecteur.demo` / `ingenieur.demo`,
+mots de passe uniquement en local, jamais dans Git. La table `users` est encore vide.
 
 ## 5. Planning : les builds se chevauchent
 
@@ -189,7 +198,8 @@ Installation C9, 5 commandes maximum, à figer dans le README :
 
 1. `git clone <URL> && cd FissurScan`
 2. `pip install -r requirements.txt`
-3. copier `.env.example` vers `.env` puis renseigner `DATABASE_URL` (seule étape manuelle)
+3. copier `.env.example` vers `.env`, puis renseigner localement `DATABASE_URL` et les
+   variables Cloudinary ; ne copier aucun secret dans Git
 4. `scripts\download_from_drive.bat` puis `python scripts/verify_datasets.py`
 5. `ollama pull qwen2.5:3b` puis lancer backend + frontend
 
@@ -208,7 +218,7 @@ Contrôles B1.1 :
 
 - JSON d'entrée/sortie de chaque route (section 10), figés pour tous les builds.
 - Codes d'erreur : `400` image invalide, `401` non connecté, `403` rôle insuffisant,
-  `413` fichier trop lourd, `503` panne Neon/outil.
+  `413` fichier trop lourd, `422` identifiant d'ouvrage invalide, `503` panne Neon/outil.
 - Messages de prudence en français figés (« validation ingénieur requise », jamais « ouvrage sûr »).
 - Auth prête mobile : login renvoie un **token Bearer** (hashé dans `sessions`), pas seulement un cookie.
 
@@ -216,15 +226,25 @@ Contrôles B1.1 :
 
 ### B1.3 — Schéma PostgreSQL Neon (E1, relu par E3)
 
-1. Créer le projet Neon Free `fissurscan` (région proche de l'équipe).
-2. `DATABASE_URL` dans `.env` local de chacun ; clé vide dans `.env.example` ; `.gitignore` vérifié.
-3. `backend/db/` : SQLAlchemy + pool, lecture de `DATABASE_URL`.
-4. Tables : `users`, `sessions`, `ouvrages`, `inspections`, `planning`, `historique`, `journal`
-   (colonnes en section 11).
-5. Mots de passe hashés (`argon2`/`pwdlib` ou `bcrypt` direct, pas `passlib`).
-6. Seed : `inspecteur.demo`, `ingenieur.demo` (mots de passe depuis variables d'environnement locales).
-7. Script d'init : `python -m backend.db.init_db`.
-8. Dépendances : `sqlalchemy`, `psycopg[binary]`, `python-dotenv`.
+**Déjà réalisé (2026-12-30) :** un seul projet Neon `fissurscan`, région
+`aws-eu-west-2`, base `fissurscan`, branche `main`, 8 tables dont `media_assets`,
+30 ouvrages fictifs. `backend/db/schema.sql` est le schéma de référence.
+`python -m backend.db.init_db` applique ce schéma et le seed sans écraser les lignes.
+`DATABASE_URL` est présent dans le `.env` local de ce PC, ignoré par Git.
+
+**À faire par E1 avec E3 :**
+
+1. Sur chaque autre PC, obtenir une chaîne de connexion au **même projet** via l'accès
+   Neon de l'équipe et la mettre dans son `.env` local. Ne pas créer un second projet,
+   ni copier la chaîne dans le dépôt ou les messages d'équipe.
+2. Brancher FastAPI à Neon via SQLAlchemy et des connexions courtes ; `requirements.txt`
+   contient déjà `sqlalchemy`, `psycopg[binary]` et `python-dotenv`.
+3. Seeder `inspecteur.demo` et `ingenieur.demo` avec mots de passe hashés depuis des
+   variables locales (`argon2`/`pwdlib` ou `bcrypt`, pas `passlib`). `users` est vide.
+4. Protéger les routes métier par token Bearer ; vérifier les rôles et l'état DB dans
+   `/api/health`.
+5. Faire relire toute évolution de `schema.sql` avant migration : le script d'init
+   crée les objets absents, mais ne modifie pas une table déjà créée.
 
 **DoD :** les 4 PC se connectent à la même base ; les 2 comptes existent ; aucun secret dans Git.
 
@@ -277,11 +297,14 @@ Anciennes tâches T10–T12, T16, T25 (partie dashboard).
 ### B2.2 — Route `POST /api/analyze` (F1–F4) (E4, relu par E1)
 
 1. Utilisateur connecté obligatoire ; JPG/PNG ≤ 10 Mo, type réel vérifié (PIL), nom généré côté serveur.
-2. Appeler `predict_photo()` ; overlay Grad-CAM en base64 redimensionné ou URL `/media/...` (un seul choix).
+2. Appeler `predict_photo()` ; stocker la photo et l'overlay Grad-CAM dans Cloudinary,
+   puis renvoyer leurs URL via l'API.
 3. Retourner `predicted_class`, `photo_top3`, tuiles signalées, `doubt`, Grad-CAM.
 4. Enregistrer l'inspection dans Neon : `user_id`, `ouvrage_id`, JSON Vision, horodatage.
+   Insérer les références Cloudinary associées dans `media_assets`.
 5. Erreurs françaises claires (format, taille, modèle absent).
-6. `DELETE /api/inspections/{id}` supprime photo + overlay + ligne Neon (C12). L'UI a un bouton Supprimer.
+6. `DELETE /api/inspections/{id}` supprime photo + overlay dans Cloudinary à partir de
+   `cloudinary_public_id`, puis les références et la ligne Neon (C12). L'UI a un bouton Supprimer.
 7. Afficher le **tuilage** (F1) et le Top-3 **par tuile** (F2), pas seulement le résumé photo.
 
 **DoD :** Swagger permet d'uploader une photo et de voir JSON + image CAM ; TEST-01/02/03/14 verts.
@@ -384,9 +407,19 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 3. Baseline few-shot sur `qwen2.5:3b` : JSON valide + F1 par champ sur les 50 tests.
 4. Fine-tuning LoRA/QLoRA (PEFT, rang 8 ou 16, seed 42), notebook
    `04_finetune_lora_extraction.ipynb`, adaptateur sur Drive + `drive_links.json` à jour.
+   **Fait :** dossier Drive `fissurscan_extraction_adapter` partagé en lecture par lien ;
+   trois fichiers visibles sans connexion, URL et SHA256 dans `configs/drive_links.json`.
+   La recette `notebooks/04_finetune_lora_extraction.ipynb` est versionnée, mais
+   cette copie n'a pas de sorties d'exécution. Le run est documenté par
+   `eval_summary.json` et `shared_docs/extraction/eval_extraction.md` ; retrouver
+   et archiver le notebook Colab exécuté si cette preuve est exigée au rendu.
 5. **Chemin d'inférence décidé dès B1** : fusion LoRA → GGUF → Ollama, ou Transformers/PEFT direct.
    Sortie JSON contrainte par schéma + validation + 1 retry.
 6. Évaluation : JSON valide ≥ 95 % sur 50 tests, F1 avant/après, 3–4 erreurs analysées.
+   Les chemins locaux donnent 100 % de JSON valides sur les 50 tests. Dans le run
+   Colab, le LoRA améliore `zone` (0,64 → 0,76), mais régresse sur `evolution`
+   (0,60 → 0,44). Sur le PC de démo, le few-shot Ollama est meilleur que le LoRA
+   GGUF pour l'ouvrage et la zone ; c'est donc le chemin produit par défaut.
 7. Outil `extract_note` + route `POST /api/extract` ; champ inconnu → `missing` (pour F11).
 
 **DoD :** l'agent appelle l'extraction sans notebook ; TEST-06 vert.
@@ -398,10 +431,26 @@ Couvre F5–F14, A5, A6. Anciennes tâches T13–T15, T20–T24, T30–T35, T40�
 2. `backend/priority/score.py` : entrées type d'ouvrage, fissure vue, largeur déclarée,
    évolution, doute Vision → score, niveau, raisons lisibles, « validation ingénieur requise ».
    Jamais de sortie « sûr ». 10 cas testés à la main (attendu vs obtenu).
-3. Planning sur la base B1 : proposer une date, statut `propose/valide`, historique par ouvrage (F14).
+3. Planning sur la base Neon commune créée en B1.3 : proposer une date, statut
+   `propose/valide`, historique par ouvrage (F14). `backend/planning/neon_store.py`
+   est prêt pour les lectures et les écritures avec `user_id` authentifié. SQLite
+   reste le mode API par défaut : **ne pas prendre ses données locales pour les données Neon**.
 4. **Mode panne (F12)** : Neon injoignable → observation conservée dans l'outbox local,
-   panne signalée, rejeu au retour. TEST-07 simule la panne.
+   panne signalée, rejeu au retour. `backend/planning/outbox.py` verrouille le
+   fichier entre processus pour éviter une perte lors d'un ajout concurrent.
+   `inspections.outbox_event_id` unique empêche un doublon si un processus s'arrête
+   après l'écriture en base mais avant la suppression de la ligne JSONL.
+   TEST-07 simule la panne. Vérification réelle sur le projet Neon effectuée le
+   2026-12-31 : connexion refusée, observation mise en outbox, rejeu au retour,
+   second rejeu sans doublon (1 inspection, 1 planning, 1 historique). L'utilisateur
+   de vérification et les trois lignes temporaires ont été supprimés ensuite.
 5. Routes `/api/planning`, `/api/history/{ouvrage_id}`, `/api/ouvrages` (filtres priorité/date).
+
+**Démo E3 vérifiée dans le navigateur le 2026-12-31 (mode SQLite) :** note
+incomplète → question de largeur, alerte sécurité → arrêt de la chaîne, note
+complète M1 → priorité et visite visibles dans l'historique, panne simulée M2 →
+outbox à 1, puis rejeu → outbox à 0 et visite visible sur la carte. Cette
+vérification ne remplace pas le parcours authentifié Neon qu'E1 doit brancher.
 
 ### B3.6 — Agent complet (F9–F13) (E1 ; outils fournis par E2, E3, E4)
 
@@ -451,7 +500,8 @@ Anciennes tâches T45–T47 (validation/PDF), T50–T54.
 
 ### B4.2 — Rapport PDF (F15) (E4, blocs RAG/LoRA/planning fournis par E2/E3)
 
-- `POST /api/report` → PDF local (ReportLab) : tuiles signalées + Grad-CAM, note structurée,
+- `POST /api/report` → PDF généré avec ReportLab, stocké dans Cloudinary et référencé
+  dans `media_assets` : tuiles signalées + Grad-CAM, note structurée,
   priorité expliquée, planning proposé, sources RAG, mention d'aide à la décision.
 
 **DoD :** un PDF s'ouvre et contient les 5 blocs.
@@ -506,7 +556,7 @@ Entrée : fichier image + `ouvrage_id`. Sortie minimale :
   "photo_top3": [{"class": "mur_fissure", "score": 0.81}],
   "doubt": {"is_doubtful": false, "message": "..."},
   "tiles": [],
-  "gradcam_url": "/media/..."
+  "gradcam_url": "https://res.cloudinary.com/..."
 }
 ```
 
@@ -538,30 +588,61 @@ Sortie minimale :
  "validation_ingenieur": true}
 ```
 
-## 11. Schéma Neon (créé en B1.3) et environnement
+## 11. Schéma Neon créé et environnement partagé
+
+**Projet unique déjà créé (2026-12-30) :** nom `fissurscan`, ID
+`rapid-bread-88996418`, région `aws-eu-west-2`, branche `main` (ID
+`br-lingering-mountain-bjt2v0xh`), base `fissurscan`, rôle initial
+`fissurscan_owner`. Ces identifiants ne sont pas des secrets ; **la chaîne
+`DATABASE_URL` et son mot de passe ne doivent jamais être ajoutés ici**.
+
+Le schéma appliqué est [`backend/db/schema.sql`](backend/db/schema.sql). Huit tables
+ont été vérifiées dans Neon et les 30 ouvrages fictifs sont chargés. L'init est
+reproductible avec `python -m backend.db.init_db` ; voir
+[`backend/db/README.md`](backend/db/README.md). Le script est relançable, mais
+**n'est pas un outil de migration** pour changer les colonnes existantes.
 
 | Table | Colonnes clés |
 |---|---|
 | `users` | `id`, `username`, `password_hash`, `role` (`inspecteur`/`ingenieur`), `created_at` |
 | `sessions` | `id`, `user_id`, `token_hash`, `expires_at` |
-| `ouvrages` | `id` (`M3`), `type` (`mur`/`tablier`/`chaussee`), `label`, `x_fictif`, `y_fictif` |
-| `inspections` | `id`, `ouvrage_id`, `user_id`, `photo_path`, `vision_json`, `note_brute`, `extraction_json`, `priorite`, `created_at` |
-| `planning` | `id`, `ouvrage_id`, `date_proposee`, `statut`, `valide_par`, `inspection_id` |
+| `ouvrages` | `id` (`M3`), `type` (`mur`/`tablier`/`chaussee`), `label`, `x_fictif`, `y_fictif`, contexte fictif |
+| `inspections` | `id`, `ouvrage_id`, `user_id`, `note_brute`, `vision_json`, `extraction_json`, `priorite_json`, `outbox_event_id` unique, `statut_validation`, `valide_par`, `created_at` |
+| `planning` | `id`, `ouvrage_id`, `inspection_id`, `date_proposee`, `statut`, `priorite_niveau`, `valide_par`, `updated_at` |
 | `historique` | `id`, `ouvrage_id`, `inspection_id`, `resume`, `created_at` |
-| `journal` | `id`, `user_id`, `outil`, `args_json`, `ok`, `duree_ms`, `created_at` |
+| `journal` | `id`, `user_id`, `ouvrage_id`, `inspection_id`, `outil`, `args_json`, `ok`, `duree_ms`, `created_at` |
+| `media_assets` | `id`, `inspection_id`, `type` (`photo`/`gradcam`/`rapport_pdf`), `cloudinary_public_id`, `cloudinary_secure_url`, `cloudinary_resource_type`, `created_at` |
+
+Les fichiers photo, Grad-CAM et PDF devront être déposés dans **Cloudinary** ; Neon
+gardera leurs références dans `media_assets`. Le corpus et l'index RAG restent dans les fichiers
+du projet ; l'outbox F12 reste un JSONL local sur chaque PC. Aucun composant
+frontend ne se connecte directement à Neon ou Cloudinary avec une clé secrète.
+
+**État restant :** `users` et `media_assets` sont vides. L'API FastAPI E3 utilise
+SQLite par défaut pour la démo ; le store Neon E3 lit déjà les 30 ouvrages, mais
+les écritures exigent un `user_id` issu d'une session authentifiée. E1 branche
+auth/API et les comptes, puis active `FISSURSCAN_PLANNING_BACKEND=neon` ; E3
+vérifie alors le parcours API avec une vraie session. Le mode panne Neon et le
+rejeu ont déjà été vérifiés avec un utilisateur temporaire. E4 branche upload/suppression
+Cloudinary et le PDF ; E2 utilise les mêmes IDs d'ouvrages et l'historique commun.
 
 Variables `.env` (jamais Git) :
 
 ```text
-DATABASE_URL=postgresql://...@...neon.tech/fissurscan?sslmode=require
+DATABASE_URL=<chaine privee du projet Neon fissurscan>
+FISSURSCAN_PLANNING_BACKEND=sqlite
+CLOUDINARY_CLOUD_NAME=<nom du cloud>
+CLOUDINARY_API_KEY=<cle locale>
+CLOUDINARY_API_SECRET=<secret local>
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:3b
 FISSURSCAN_ENV=development
-SESSION_SECRET=change-me-local-only
+SESSION_SECRET=<secret local a generer par E1>
 ```
 
-Dépendances à ajouter au fil des builds : `sqlalchemy`, `psycopg[binary]`, `python-dotenv`,
-`argon2-cffi`/`pwdlib`, `faiss-cpu`, `sentence-transformers`, `pypdf`, `langgraph`,
+Dépendances DB déjà dans `requirements.txt` : `sqlalchemy`, `psycopg[binary]`,
+`python-dotenv`. À ajouter au fil des builds : `argon2-cffi`/`pwdlib`,
+`faiss-cpu`, `sentence-transformers`, `pypdf`, `langgraph`,
 `langchain-core`, `reportlab`, `peft`, `transformers`, `pytest`, `httpx`.
 
 ## 12. Tests automatisés minimum (C10)
@@ -596,7 +677,7 @@ Dépendances à ajouter au fil des builds : `sqlalchemy`, `psycopg[binary]`, `py
 - [ ] F1–F16 démontrables, C1–C12 vérifiables
 - [ ] Suppression de photos démontrée (C12)
 - [ ] A1–A7 : login, rôles, Neon, dashboard, historique filtrable, carte fictive, API prête mobile
-- [ ] Comptes démo, mots de passe et `DATABASE_URL` hors Git ; `.env.example` sans secret
+- [ ] Comptes démo, mots de passe, `DATABASE_URL` et clés Cloudinary hors Git ; `.env.example` sans secret
 - [ ] Note de cadrage 2 pages + rapport 15–20 pages + contributions nominatives
 - [ ] Vidéo 3 min + slides 10 min, 3 scénarios officiels répétés
 - [ ] Aucun secret dans Git ; photos/ouvrages fictifs, rien de sensible (C12)

@@ -44,6 +44,7 @@ TARGET_ALIASES = {
     "reports": "vision_reports",
     "shared_docs": "vision_reports",
     "notebooks": "notebooks",
+    "extraction": "extraction_adapter",
 }
 
 
@@ -148,11 +149,14 @@ def download_entry(key: str, entry: dict, root_dir: Path, dry_run: bool = False)
     else:
         raise ValueError(f"Type Drive inconnu '{kind}' pour '{key}'.")
 
+    for fname in entry.get("expected_files", []):
+        if not (target_dir / fname).is_file():
+            raise RuntimeError(f"Fichier attendu absent apres telechargement: {target_dir / fname}")
+
     for fname, expected_hash in entry.get("sha256", {}).items():
         fpath = target_dir / fname
         if not fpath.is_file():
-            print(f"  WARN: fichier attendu absent apres telechargement: {fpath}")
-            continue
+            raise RuntimeError(f"Fichier SHA256 attendu absent apres telechargement: {fpath}")
         actual_hash = sha256_file(fpath)
         if actual_hash != expected_hash:
             raise ValueError(
@@ -167,7 +171,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--only",
-        choices=["all", "data", "models", "reports", "shared_docs", "notebooks"],
+        choices=["all", "data", "models", "reports", "shared_docs", "notebooks", "extraction"],
         default="all",
         help="Element a telecharger (defaut: all)",
     )
@@ -184,12 +188,22 @@ def main() -> int:
 
     if args.only == "all":
         keys = [k for k in ("data_zip", "vision_checkpoints", "vision_reports", "notebooks") if k in cfg]
+        if "extraction_adapter" in cfg:
+            keys.append("extraction_adapter")
     else:
         keys = [TARGET_ALIASES[args.only]]
 
     for k in keys:
         if k not in cfg:
             raise KeyError(f"Cle '{k}' absente de {args.config}")
+        url = cfg[k].get("url", "")
+        if k == "extraction_adapter" and not is_configured_url(url):
+            if args.only == "extraction":
+                raise ValueError(
+                    "Lien Drive de l'adaptateur LoRA manquant dans configs/drive_links.json."
+                )
+            print("[SKIP] Adaptateur LoRA : lien Drive encore vide dans configs/drive_links.json.")
+            continue
         download_entry(k, cfg[k], ROOT_DIR, dry_run=args.check)
 
     print("Succes: tous les dossiers sont prets et le telechargement Drive est termine.")

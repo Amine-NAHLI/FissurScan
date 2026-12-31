@@ -34,6 +34,8 @@ data/planning/*.db-wal
 data/planning/*.db-shm
 data/planning/*.sqlite
 data/planning/*.jsonl
+data/planning/*.jsonl.lock
+data/planning/*.tmp
 
 models/vision/*
 !models/vision/README.md
@@ -42,6 +44,8 @@ models/extraction/*
 
 notebooks/*
 !notebooks/README.md
+!notebooks/04_finetune_lora_extraction.ipynb
+!notebooks/train_lora_colab.py
 
 shared_docs/vision/*
 !shared_docs/vision/README.md

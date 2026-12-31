@@ -37,7 +37,8 @@ def adapter_ready() -> bool:
 
 
 def peft_available() -> bool:
-    return bool(PEFT_IMPORT_OK and adapter_ready())
+    """PEFT is served only when a GPU can hold the 3B base model."""
+    return bool(PEFT_IMPORT_OK and adapter_ready() and _inference_device() == "cuda")
 
 
 def _inference_device() -> str:

@@ -6,6 +6,8 @@ import json
 import re
 from typing import Any
 
+from backend.priority.mapping import fold_text
+
 FIELDS = ("ouvrage", "zone", "largeur_declaree", "evolution")
 REQUIRED_KEYS = FIELDS + ("missing",)
 
@@ -38,13 +40,56 @@ def extract_json_object(text: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+OUVRAGE_ID_RE = re.compile(r"\b([MTC]\d{1,2})\b", re.IGNORECASE)
+DECLARED_WIDTH_SUFFIX = " (déclarée, non mesurée)"
+UNKNOWN_VALUES = {
+    "null",
+    "none",
+    "n/a",
+    "inconnu",
+    "inconnue",
+    "unknown",
+    "non connue",
+    "non connu",
+    "non renseignee",
+    "non renseigne",
+    "non estimee",
+    "evolution non connue",
+    "evolution inconnue",
+}
+ZONE_TYPE_ONLY = {"mur", "tablier", "chaussee", "ouvrage"}
+
+
 def _clean_value(value: Any) -> str | None:
     if value is None:
         return None
     text = str(value).strip()
-    if not text or text.lower() in {"null", "none", "n/a", "inconnu", "unknown"}:
+    if not text or fold_text(text) in UNKNOWN_VALUES:
         return None
     return text
+
+
+def _normalize_zone(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if fold_text(value) in ZONE_TYPE_ONLY:
+        return None
+    return value
+
+
+def _normalize_ouvrage(value: str | None) -> str | None:
+    if value is None:
+        return None
+    match = OUVRAGE_ID_RE.search(value)
+    return match.group(1).upper() if match else value
+
+
+def _normalize_largeur(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if "mm" in value.lower() and "déclarée" not in value and "declaree" not in value.lower():
+        return f"{value}{DECLARED_WIDTH_SUFFIX}"
+    return value
 
 
 def normalize_extraction(payload: dict[str, Any] | None) -> dict[str, Any]:
@@ -54,6 +99,12 @@ def normalize_extraction(payload: dict[str, Any] | None) -> dict[str, Any]:
     missing: list[str] = []
     for key in FIELDS:
         value = _clean_value(data.get(key))
+        if key == "ouvrage":
+            value = _normalize_ouvrage(value)
+        elif key == "zone":
+            value = _normalize_zone(value)
+        elif key == "largeur_declaree":
+            value = _normalize_largeur(value)
         result[key] = value
         if value is None:
             missing.append(key)

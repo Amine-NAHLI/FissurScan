@@ -1,0 +1,107 @@
+{
+  "seed": 42,
+  "note": "F1 token par champ sur les predictions deja enregistrees. Le jeu de test n'a pas servi a regler l'extracteur.",
+  "ollama_fewshot": {
+    "val": {
+      "n": 50,
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 1.0,
+        "zone": 0.96,
+        "largeur_declaree": 1.0,
+        "evolution": 0.92
+      },
+      "field_f1": {
+        "ouvrage": 1.0,
+        "zone": 0.9139,
+        "largeur_declaree": 1.0,
+        "evolution": 0.8581
+      },
+      "split": "val",
+      "backend": "ollama_fewshot",
+      "seconds_mean": 9.5
+    },
+    "test": {
+      "n": 50,
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 1.0,
+        "zone": 0.94,
+        "largeur_declaree": 0.96,
+        "evolution": 0.76
+      },
+      "field_f1": {
+        "ouvrage": 1.0,
+        "zone": 0.8891,
+        "largeur_declaree": 0.9771,
+        "evolution": 0.71
+      },
+      "split": "test",
+      "backend": "ollama_fewshot",
+      "seconds_mean": 8.83
+    }
+  },
+  "lora_gguf": {
+    "val": {
+      "n": 50,
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 0.96,
+        "zone": 0.92,
+        "largeur_declaree": 1.0,
+        "evolution": 0.98
+      },
+      "field_f1": {
+        "ouvrage": 0.96,
+        "zone": 0.92,
+        "largeur_declaree": 0.9629,
+        "evolution": 0.98
+      },
+      "split": "val",
+      "backend": "lora_gguf",
+      "seconds_mean": 10.18
+    },
+    "test": {
+      "n": 50,
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 0.98,
+        "zone": 0.92,
+        "largeur_declaree": 0.98,
+        "evolution": 0.74
+      },
+      "field_f1": {
+        "ouvrage": 0.98,
+        "zone": 0.85,
+        "largeur_declaree": 0.9905,
+        "evolution": 0.7047
+      },
+      "split": "test",
+      "backend": "lora_gguf",
+      "seconds_mean": 9.55
+    }
+  },
+  "colab": {
+    "baseline_fewshot": {
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 0.98,
+        "zone": 0.64,
+        "largeur_declaree": 0.98,
+        "evolution": 0.6
+      }
+    },
+    "lora": {
+      "json_valid_rate": 1.0,
+      "field_exact": {
+        "ouvrage": 1.0,
+        "zone": 0.76,
+        "largeur_declaree": 0.98,
+        "evolution": 0.44
+      }
+    },
+    "metric_exportee": "field_exact",
+    "f1_token": null,
+    "pourquoi": "Le notebook Colab n'a exporte que l'exactitude par champ. Les predictions note par note n'ont pas ete conservees, donc le F1 token avant/apres LoRA ne peut pas etre recalcule ici."
+  }
+}

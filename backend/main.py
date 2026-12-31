@@ -14,7 +14,7 @@ from backend.config import MODELS_DIR, ROOT_DIR
 app = FastAPI(
     title="FissurScan API",
     version="0.1.0",
-    description="Assistant IA d'inspection du beton (Vision PyTorch + Grad-CAM, RAG, LoRA, Agent LangGraph, Planning SQLite).",
+    description="Assistant IA d'inspection du beton (Vision PyTorch + Grad-CAM, RAG, LoRA, Agent LangGraph, Planning SQLite ou Neon).",
 )
 
 app.add_middleware(

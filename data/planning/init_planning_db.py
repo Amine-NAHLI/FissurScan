@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS inspections (
     extraction_json TEXT,
     priorite_niveau TEXT NOT NULL,
     priorite_score REAL NOT NULL,
+    outbox_event_id TEXT,
     statut_validation TEXT NOT NULL DEFAULT 'en_attente',
     valide_par TEXT,
     created_at TEXT NOT NULL
@@ -90,6 +91,7 @@ CREATE TABLE IF NOT EXISTS journal (
     duree_ms INTEGER NOT NULL,
     created_at TEXT NOT NULL
 );
+
 """
 
 BASELINE_INSPECTIONS = [
@@ -185,6 +187,16 @@ def ensure_registre() -> list[dict[str, object]]:
     return ouvrages
 
 
+def ensure_outbox_event_id(conn: sqlite3.Connection) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(inspections)")}
+    if "outbox_event_id" not in columns:
+        conn.execute("ALTER TABLE inspections ADD COLUMN outbox_event_id TEXT")
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_inspections_outbox_event_id "
+        "ON inspections(outbox_event_id)"
+    )
+
+
 def init_db(reset: bool = False) -> None:
     PLANNING_DIR.mkdir(parents=True, exist_ok=True)
     if reset and DB_PATH.exists():
@@ -202,10 +214,13 @@ def init_db(reset: bool = False) -> None:
                 already_seeded = count == 30
 
     if already_seeded:
+        with sqlite3.connect(DB_PATH) as conn:
+            ensure_outbox_event_id(conn)
         print(f"[SKIP] Base deja initialisee avec 30 ouvrages : {DB_PATH}")
     else:
         with sqlite3.connect(DB_PATH) as conn:
             conn.executescript(SCHEMA_SQL)
+            ensure_outbox_event_id(conn)
             for o in ouvrages:
                 conn.execute(
                     """

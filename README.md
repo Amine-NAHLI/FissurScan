@@ -1,6 +1,6 @@
 # FissurScan — Projet 10 (Génie civil · Vision, RAG, Fine-tuning & IA Agentique)
 
-Assistant d'aide à l'inspection des ouvrages en béton (`tablier`, `mur`, `chaussée`) : classification fissuré/non fissuré avec carte **Grad-CAM**, signalement de doute, recherche documentaire **RAG** sourcée, extraction JSON par petit LLM affiné **LoRA**, priorisation explicable, planning **SQLite**, journal traçable et export **PDF**.
+Assistant d'aide à l'inspection des ouvrages en béton (`tablier`, `mur`, `chaussée`) : classification fissuré/non fissuré avec carte **Grad-CAM**, signalement de doute, recherche documentaire **RAG** sourcée, extraction JSON par petit LLM avec adaptateur **LoRA** évalué, priorisation explicable, planning **Neon** (SQLite pour la démo locale), journal traçable et export **PDF**.
 
 > ⚠️ **Prudence :** FissurScan est un outil d'aide à la décision. Il ne déclare jamais un ouvrage sûr, ne réalise pas de calcul de structure ni de mesure certifiée de largeur, et transfère tout cas critique à un ingénieur.
 
@@ -49,7 +49,7 @@ cd frontend && npm install && cd ..
 
 | Besoin | Commande Windows | Commande Linux / macOS | Options utiles |
 |---|---|---|---|
-| **Vision (Drive : data + poids + notebooks + rapports)** | `scripts\download_from_drive.bat` | `python3 scripts/download_from_drive.py` | `--only data` \| `models` \| `shared_docs` \| `notebooks`, `--check` |
+| **Vision et adaptateur LoRA (Drive)** | `scripts\download_from_drive.bat` | `python3 scripts/download_from_drive.py` | `--only data` \| `models` \| `shared_docs` \| `notebooks` \| `extraction`, `--check` |
 | **Corpus PDF RAG (`28` docs)** | `data\corpus\download_corpus.bat` | `bash data/corpus/download_corpus.sh` | `--check` (teste les URLs), `--force`, `--workers 6` |
 | **Données fictives (`30` ouvrages, `400` notes)** | `data\fictif\build_fictif_data.bat` | `bash data/fictif/build_fictif_data.sh` | `--check` |
 | **Jeux d'évaluation (`40/30/20/20/5/8`)** | `data\eval\build_eval_data.bat` | `bash data/eval/build_eval_data.sh` | `--check` |
@@ -104,7 +104,9 @@ Inventaire complet détaillé : 📄 **[`data/SOURCES_DATA.md`](data/SOURCES_DAT
 | **Corpus PDF RAG (`28` docs)** | [`data/corpus/pdfs/`](data/corpus/pdfs/README.md) | Guides & articles publics FR/EN (ORBi, EDP Open, HAL/ABES, VDOT, IDOT, MDPI, arXiv — liste § 2.2) | Open Access / `CC BY` / `Public Domain` | [`data/corpus/download_corpus.bat`](data/corpus/download_corpus.bat) / [`.sh`](data/corpus/download_corpus.sh) | Base documentaire RAG (**C6**, **F6–F8**) + `corpus_inventory.csv` |
 | **Index vectoriel FAISS** | [`data/rag_index/`](data/rag_index/README.md) | Modèle [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) + [FAISS](https://github.com/facebookresearch/faiss) | Open-source | [`data/rag_index/build_rag_index.bat`](data/rag_index/build_rag_index.bat) / [`.sh`](data/rag_index/build_rag_index.sh) | Index sémantique + chunks paginés (`Rappel@5 ≥ 0.80`) |
 | **Données fictives (`30` ouvrages, `400` notes)** | [`data/fictif/`](data/fictif/README.md) | Synthétiques & annotées pour FissurScan (`SEED=42`, sans GPS — **C12**) | Interne projet | [`data/fictif/build_fictif_data.bat`](data/fictif/build_fictif_data.bat) / [`.sh`](data/fictif/build_fictif_data.sh) | Fine-tuning LoRA **F5/C5**, registre **C12**, règles priorité (`10` cas) |
-| **Base SQLite Planning** | [`data/planning/`](data/planning/README.md) | Base locale **SQLite** initialisée depuis `registre_ouvrages.json` | Interne projet | [`data/planning/init_planning_db.bat`](data/planning/init_planning_db.bat) / [`.sh`](data/planning/init_planning_db.sh) | Calendrier, historique (**F14**), journal (**F16**), outbox panne (**F12**) |
+| **Adaptateur LoRA extraction** | [`models/extraction/`](models/extraction/README.md) | [Drive adaptateur](https://drive.google.com/drive/folders/1LfwJmeBhmN0jweg_OQ3HclF5GtUEo4_W?usp=sharing) | Interne projet | `python scripts/download_from_drive.py --only extraction` | Trois fichiers vérifiés par SHA256, JSON **F5** |
+| **Base Neon commune** | [`backend/db/`](backend/db/README.md) | Projet `fissurscan`, 8 tables, 30 ouvrages fictifs ; chaîne privée dans `.env` local | Interne projet | `FISSURSCAN_PLANNING_BACKEND=neon` après branchement de l'auth E1 | Calendrier et historique partagés ; Cloudinary conserve les fichiers, Neon leurs références |
+| **Base SQLite de démo** | [`data/planning/`](data/planning/README.md) | Base locale initialisée depuis `registre_ouvrages.json` | Interne projet | [`data/planning/init_planning_db.bat`](data/planning/init_planning_db.bat) / [`.sh`](data/planning/init_planning_db.sh) | Démo sans compte ; ses inspections ne sont pas celles de Neon |
 | **Jeux d'évaluation (`40/30/20/20/5/8`)** | [`data/eval/`](data/eval/README.md) | Jeux de test structurés selon la section 5 du cahier des charges | Interne projet | [`data/eval/build_eval_data.bat`](data/eval/build_eval_data.bat) / [`.sh`](data/eval/build_eval_data.sh) | Tests RAG, prompts, Agent (**F9–F13**), Prudence (`5/5`), Sécurité (**C11**) |
 
 ### 2.2 Les `28` documents publics du Corpus RAG (`data/corpus/pdfs/`)
@@ -154,9 +156,9 @@ Inventaire complet détaillé : 📄 **[`data/SOURCES_DATA.md`](data/SOURCES_DAT
 | [`backend/main.py`](backend/main.py) & [`config.py`](backend/config.py) | Serveur **FastAPI** (`/api/health`, futures routes analyse/chat/planning/PDF) | ✅ Squelette prêt |
 | [`backend/vision/`](backend/vision/__init__.py) | **Vision PyTorch + Grad-CAM** (`CrackCNN`, `ResNet-34`, tuilage F1, top-3 F2, Grad-CAM F3, doute F4) | ✅ Codé |
 | [`backend/rag/`](backend/rag/README.md) | Index vectoriel (FAISS/Chroma), citations + refus hors corpus (`F6–F8`) | 🗂️ À implémenter |
-| [`backend/extraction/`](backend/extraction/README.md) | Petit LLM 1B–3B affiné LoRA/QLoRA → JSON (`F5`, `C5`) | 🗂️ À implémenter |
-| [`backend/priority/`](backend/priority/README.md) | Score de priorité explicable sur les 30 ouvrages fictifs | 🗂️ À implémenter |
-| [`backend/planning/`](backend/planning/README.md) | Calendrier **SQLite**, historique ouvrage & gestion pannes (`F12`, `F14`) | 🗂️ À implémenter |
+| [`backend/extraction/`](backend/extraction/README.md) | Extraction JSON (`F5`, `C5`) : few-shot Ollama par défaut, adaptateur LoRA disponible | ✅ E3 prêt |
+| [`backend/priority/`](backend/priority/README.md) | Score de priorité explicable sur les 30 ouvrages fictifs | ✅ E3 prêt |
+| [`backend/planning/`](backend/planning/README.md) | Calendrier SQLite ou Neon, historique ouvrage et outbox (`F12`, `F14`) | ✅ E3 prêt ; auth E1 à brancher |
 | [`backend/agent/`](backend/agent/README.md) | Orchestrateur **LangGraph**, alerte sécurité & anti-injection (`F9–F13`, `C7`, `C11`) | 🗂️ À implémenter |
 | [`backend/report/`](backend/report/README.md) | Générateur de rapport d'inspection **PDF** (`F15`) | 🗂️ À implémenter |
 | [`frontend/`](frontend/package.json) | Interface Web **React + Vite** (`UploadInspect`, `VisionResult`, `AgentChat`, `PlanningBoard`, `ValidationLog`) | ✅ Squelette prêt |

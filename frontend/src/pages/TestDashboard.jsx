@@ -4,6 +4,7 @@ import UploadInspect from "../components/UploadInspect.jsx";
 import VisionResult from "../components/VisionResult.jsx";
 import AgentChat from "../components/AgentChat.jsx";
 import ValidationLog from "../components/ValidationLog.jsx";
+import NoteChain from "../components/NoteChain.jsx";
 import PlanningBoard from "../components/PlanningBoard.jsx";
 
 export default function TestDashboard() {
@@ -36,6 +37,9 @@ export default function TestDashboard() {
         <UploadInspect />
         <VisionResult />
         <AgentChat />
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <NoteChain />
       </div>
       <div style={{ marginTop: 16 }}>
         <PlanningBoard />

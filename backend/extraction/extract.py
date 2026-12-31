@@ -1,8 +1,10 @@
 """Note extraction runtime (F5, C5).
 
 Inference order when `generate_fn` is omitted:
-1. LoRA/PEFT if transformers+peft are installed and the adapter is present.
-2. Ollama `qwen2.5:3b` otherwise.
+1. Ollama `qwen2.5:3b` few-shot if the model is pulled (selected on validation).
+2. Merged LoRA GGUF in Ollama (`fissurscan-extract`) if imported.
+3. LoRA/PEFT if a GPU can hold the 3B base and the adapter is present.
+4. Deterministic rules fallback, labeled `source: "regles"`.
 
 Tests inject `generate_fn` so they do not need a local model.
 """
@@ -16,7 +18,11 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
+from dotenv import load_dotenv
+
+from backend.config import DATA_DIR, ROOT_DIR
 from backend.extraction.lora_runtime import generate_with_lora, peft_available
+from backend.extraction.rules import generate_with_rules
 from backend.extraction.schema import (
     SYSTEM_PROMPT,
     is_valid_extraction,
@@ -39,9 +45,9 @@ def ollama_available(timeout_s: float = 1.5) -> bool:
         return False
 
 
-def ollama_model_ready(timeout_s: float = 1.5) -> bool:
+def ollama_model_ready(timeout_s: float = 1.5, model: str | None = None) -> bool:
     base = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    expected = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+    expected = model or os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
     try:
         with urllib.request.urlopen(f"{base}/api/tags", timeout=timeout_s) as resp:
             body = json.loads(resp.read().decode("utf-8"))
@@ -57,16 +63,53 @@ def ollama_model_ready(timeout_s: float = 1.5) -> bool:
     return any(name == expected or name.startswith(f"{expected}:") or expected in name for name in names)
 
 
-def generate_with_ollama(note: str, timeout_s: float = 60.0) -> str:
+def ollama_lora_model() -> str:
+    return os.environ.get("OLLAMA_LORA_MODEL", "fissurscan-extract")
+
+
+def ollama_lora_ready(timeout_s: float = 1.5) -> bool:
+    return ollama_model_ready(timeout_s=timeout_s, model=ollama_lora_model())
+
+
+TRAIN_NOTES_PATH = DATA_DIR / "fictif" / "notes_inspection" / "train_300.jsonl"
+_FEWSHOT_MESSAGES: list[dict[str, str]] | None = None
+
+
+def fewshot_messages(limit: int = 4) -> list[dict[str, str]]:
+    """First train notes only. The handwritten test split is never included."""
+    global _FEWSHOT_MESSAGES
+    if _FEWSHOT_MESSAGES is not None:
+        return _FEWSHOT_MESSAGES
+    messages: list[dict[str, str]] = []
+    if TRAIN_NOTES_PATH.is_file():
+        for line in TRAIN_NOTES_PATH.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            expected = row.get("expected_json")
+            if not isinstance(expected, dict):
+                continue
+            messages.append({"role": "user", "content": str(row.get("note") or "")})
+            messages.append(
+                {"role": "assistant", "content": json.dumps(expected, ensure_ascii=False)}
+            )
+            if len(messages) >= limit * 2:
+                break
+    _FEWSHOT_MESSAGES = messages
+    return messages
+
+
+def _ollama_chat(note: str, model: str, fewshot: bool, timeout_s: float) -> str:
     base = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    model = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if fewshot:
+        messages.extend(fewshot_messages())
+    messages.append({"role": "user", "content": note})
     payload = {
         "model": model,
         "stream": False,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": note},
-        ],
+        "format": "json",
+        "messages": messages,
         "options": {"temperature": 0},
     }
     request = urllib.request.Request(
@@ -78,9 +121,9 @@ def generate_with_ollama(note: str, timeout_s: float = 60.0) -> str:
     try:
         with urllib.request.urlopen(request, timeout=timeout_s) as resp:
             body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.URLError as exc:
+    except (urllib.error.URLError, TimeoutError) as exc:
         raise ExtractionError(
-            "Ollama injoignable. Installer Ollama puis `ollama pull qwen2.5:3b`."
+            "Ollama injoignable ou trop lent. Vérifier `ollama pull qwen2.5:3b`."
         ) from exc
     message = body.get("message") if isinstance(body, dict) else None
     content = message.get("content") if isinstance(message, dict) else None
@@ -89,25 +132,48 @@ def generate_with_ollama(note: str, timeout_s: float = 60.0) -> str:
     return content
 
 
+def generate_with_ollama(note: str, timeout_s: float = 120.0) -> str:
+    model = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+    return _ollama_chat(note, model=model, fewshot=True, timeout_s=timeout_s)
+
+
+def generate_with_ollama_lora(note: str, timeout_s: float = 120.0) -> str:
+    """Merged LoRA GGUF, no few-shot: same protocol as the Colab LoRA eval."""
+    return _ollama_chat(note, model=ollama_lora_model(), fewshot=False, timeout_s=timeout_s)
+
+
 def resolve_generator() -> tuple[GenerateFn, str]:
-    """Pick LoRA first, then Ollama. Used by extract_note and /api/extract."""
+    """Pick the validated few-shot path, then other available local backends."""
+    load_dotenv(ROOT_DIR / ".env")
     forced = os.environ.get("FISSURSCAN_EXTRACT_BACKEND", "auto").strip().lower()
     if forced == "lora":
         if not peft_available():
             raise ExtractionError(
-                "Backend LoRA demande, mais l'adaptateur ou transformers/peft est absent."
+                "Backend LoRA demande, mais l'adaptateur, le GPU ou transformers/peft est absent."
             )
         return generate_with_lora, "lora"
+    if forced == "lora_gguf":
+        if not ollama_lora_ready():
+            raise ExtractionError(
+                "Backend LoRA GGUF demande, mais `fissurscan-extract` n'est pas importe dans Ollama."
+            )
+        return generate_with_ollama_lora, "lora_gguf"
     if forced == "ollama":
+        if not ollama_model_ready():
+            raise ExtractionError("Backend Ollama demandé, mais `qwen2.5:3b` est indisponible.")
         return generate_with_ollama, "ollama"
-    if peft_available():
-        return generate_with_lora, "lora"
+    if forced == "rules":
+        return generate_with_rules, "regles"
+    if forced != "auto":
+        raise ExtractionError(f"Backend d'extraction inconnu : {forced}.")
+    # Validation: le few-shot local reste devant le LoRA GGUF (ouvrage/zone).
     if ollama_model_ready():
         return generate_with_ollama, "ollama"
-    raise ExtractionError(
-        "Aucun moteur d'extraction pret. Telecharger `qwen2.5:3b` dans Ollama, "
-        "ou installer transformers/peft pour charger l'adaptateur LoRA."
-    )
+    if ollama_lora_ready():
+        return generate_with_ollama_lora, "lora_gguf"
+    if peft_available():
+        return generate_with_lora, "lora"
+    return generate_with_rules, "regles"
 
 
 def extract_note(

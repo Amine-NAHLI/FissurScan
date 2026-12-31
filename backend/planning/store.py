@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.config import DATA_DIR, PLANNING_DB_PATH, ROOT_DIR
+from backend.planning import outbox as outbox_file
 
 OUTBOX_PATH = DATA_DIR / "planning" / "outbox_pending.jsonl"
 REGISTRE_PATH = DATA_DIR / "fictif" / "registre_ouvrages.json"
@@ -40,6 +41,8 @@ def ensure_db(db_path: Path | None = None) -> Path:
     path = db_path or PLANNING_DB_PATH
     if path.is_file():
         return path
+    if db_path is not None:
+        raise PlanningOutageError(f"Base planning absente : {path}")
     subprocess.check_call([sys.executable, str(INIT_SCRIPT)], cwd=str(ROOT_DIR))
     if not path.is_file():
         raise PlanningOutageError(f"Base planning absente : {path}")
@@ -71,11 +74,11 @@ def list_ouvrages(
                 """
                 SELECT p.ouvrage_id, p.date_proposee, p.statut, p.priorite_niveau, p.updated_at
                 FROM planning p
-                JOIN (
-                    SELECT ouvrage_id, MAX(updated_at) AS max_updated
-                    FROM planning
-                    GROUP BY ouvrage_id
-                ) last ON last.ouvrage_id = p.ouvrage_id AND last.max_updated = p.updated_at
+                WHERE p.id = (
+                    SELECT MAX(recent.id)
+                    FROM planning recent
+                    WHERE recent.ouvrage_id = p.ouvrage_id
+                )
                 """
             ).fetchall()
             for row in rows:
@@ -178,9 +181,7 @@ def propose_visit(
 
 
 def _append_outbox(event: dict[str, Any], outbox_path: Path) -> None:
-    outbox_path.parent.mkdir(parents=True, exist_ok=True)
-    with outbox_path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+    outbox_file.append_event(event, outbox_path)
 
 
 def record_observation(
@@ -188,10 +189,25 @@ def record_observation(
     db_path: Path | None = None,
     outbox_path: Path | None = None,
     simulate_outage: bool = False,
+    _queue_on_failure: bool = True,
 ) -> dict[str, Any]:
     """Persist an inspection observation, or keep it in the local outbox on outage (F12)."""
     target_db = db_path or PLANNING_DB_PATH
     target_outbox = outbox_path or OUTBOX_PATH
+    ouvrage_id = str(observation.get("ouvrage_id") or "").strip().upper()
+    if ouvrage_id not in {str(item["id"]) for item in ensure_registre()}:
+        return {
+            "ok": False,
+            "panne": False,
+            "outbox": False,
+            "invalid_input": True,
+            "message": f"Identifiant d'ouvrage inconnu : {ouvrage_id or '(vide)'}. Indiquez un des 30 ouvrages fictifs.",
+        }
+    observation = {
+        **observation,
+        "ouvrage_id": ouvrage_id,
+        "outbox_event_id": outbox_file.event_id(observation.get("outbox_event_id")),
+    }
     event = {
         "queued_at": _utc_now(),
         "observation": observation,
@@ -207,14 +223,49 @@ def record_observation(
 
     try:
         with connect(target_db) as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(inspections)")}
+            if "outbox_event_id" not in columns:
+                conn.execute("ALTER TABLE inspections ADD COLUMN outbox_event_id TEXT")
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_inspections_outbox_event_id "
+                "ON inspections(outbox_event_id)"
+            )
+            conn.commit()
+            conn.execute("BEGIN IMMEDIATE")
+            previous = conn.execute(
+                """
+                SELECT i.id AS inspection_id, p.id AS planning_id, p.date_proposee,
+                       p.statut, p.priorite_niveau
+                FROM inspections i
+                JOIN planning p ON p.inspection_id = i.id
+                WHERE i.outbox_event_id = ?
+                ORDER BY p.id DESC LIMIT 1
+                """,
+                (observation["outbox_event_id"],),
+            ).fetchone()
+            if previous is not None:
+                return {
+                    "ok": True,
+                    "panne": False,
+                    "inspection_id": int(previous["inspection_id"]),
+                    "planning": {
+                        "id": int(previous["planning_id"]),
+                        "ouvrage_id": ouvrage_id,
+                        "date_proposee": previous["date_proposee"],
+                        "statut": previous["statut"],
+                        "priorite_niveau": previous["priorite_niveau"],
+                        "validation_ingenieur": True,
+                    },
+                }
             ouvrage_id = str(observation["ouvrage_id"])
             now = _utc_now()
             cur = conn.execute(
                 """
                 INSERT INTO inspections
                 (ouvrage_id, inspecteur, photo_path, vision_json, note_brute, extraction_json,
-                 priorite_niveau, priorite_score, statut_validation, valide_par, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', NULL, ?)
+                 priorite_niveau, priorite_score, outbox_event_id,
+                 statut_validation, valide_par, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', NULL, ?)
                 """,
                 (
                     ouvrage_id,
@@ -229,6 +280,7 @@ def record_observation(
                     else None,
                     observation.get("priorite_niveau", "moderee"),
                     float(observation.get("priorite_score", 0.0)),
+                    observation["outbox_event_id"],
                     now,
                 ),
             )
@@ -246,14 +298,34 @@ def record_observation(
                     now,
                 ),
             )
+            priorite_niveau = str(observation.get("priorite_niveau", "moderee"))
+            proposed = (
+                date.today() + timedelta(days=max(1, int(observation.get("delai_recommande_jours", 60))))
+            ).isoformat()
+            plan_cur = conn.execute(
+                """
+                INSERT INTO planning
+                (ouvrage_id, date_proposee, statut, priorite_niveau, valide_par, inspection_id, commentaire, updated_at)
+                VALUES (?, ?, 'propose', ?, NULL, ?, ?, ?)
+                """,
+                (
+                    ouvrage_id,
+                    proposed,
+                    priorite_niveau,
+                    inspection_id,
+                    "Proposition automatique, validation ingenieur requise",
+                    now,
+                ),
+            )
+            planned = {
+                "id": int(plan_cur.lastrowid),
+                "ouvrage_id": ouvrage_id,
+                "date_proposee": proposed,
+                "statut": "propose",
+                "priorite_niveau": priorite_niveau,
+                "validation_ingenieur": True,
+            }
             conn.commit()
-        planned = propose_visit(
-            ouvrage_id=str(observation["ouvrage_id"]),
-            priorite_niveau=str(observation.get("priorite_niveau", "moderee")),
-            delai_jours=int(observation.get("delai_recommande_jours", 60)),
-            inspection_id=inspection_id,
-            db_path=target_db,
-        )
         return {
             "ok": True,
             "panne": False,
@@ -261,13 +333,18 @@ def record_observation(
             "planning": planned,
         }
     except (PlanningOutageError, sqlite3.Error, KeyError, ValueError) as exc:
-        _append_outbox(event, target_outbox)
+        if _queue_on_failure:
+            _append_outbox(event, target_outbox)
         return {
             "ok": False,
             "panne": True,
-            "outbox": True,
+            "outbox": _queue_on_failure,
             "message": f"Planning injoignable : observation conservee. Detail: {exc}",
         }
+
+
+def outbox_status(outbox_path: Path | None = None) -> dict[str, Any]:
+    return outbox_file.status(outbox_path or OUTBOX_PATH)
 
 
 def replay_outbox(
@@ -275,17 +352,12 @@ def replay_outbox(
     outbox_path: Path | None = None,
 ) -> dict[str, Any]:
     target_outbox = outbox_path or OUTBOX_PATH
-    if not target_outbox.is_file():
-        return {"replayed": 0, "remaining": 0}
-    lines = [line for line in target_outbox.read_text(encoding="utf-8").splitlines() if line.strip()]
-    remaining: list[str] = []
-    replayed = 0
-    for line in lines:
-        event = json.loads(line)
-        result = record_observation(event["observation"], db_path=db_path, outbox_path=target_outbox)
-        if result.get("ok"):
-            replayed += 1
-        else:
-            remaining.append(line)
-    target_outbox.write_text(("\n".join(remaining) + ("\n" if remaining else "")), encoding="utf-8")
-    return {"replayed": replayed, "remaining": len(remaining)}
+    return outbox_file.replay(
+        target_outbox,
+        lambda observation: record_observation(
+            observation,
+            db_path=db_path,
+            outbox_path=target_outbox,
+            _queue_on_failure=False,
+        ),
+    )

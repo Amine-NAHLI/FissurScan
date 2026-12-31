@@ -33,5 +33,21 @@
     "type": "folder",
     "target_dir": "notebooks",
     "description": "Dossier Drive 'notebooks' -> telecharge les notebooks Colab executes dans notebooks/"
+  },
+  "extraction_adapter": {
+    "url": "https://drive.google.com/drive/folders/1LfwJmeBhmN0jweg_OQ3HclF5GtUEo4_W?usp=sharing",
+    "type": "folder",
+    "target_dir": "models/extraction",
+    "expected_files": [
+      "adapter_model.safetensors",
+      "adapter_config.json",
+      "eval_summary.json"
+    ],
+    "sha256": {
+      "adapter_model.safetensors": "614034ebbc594093710b545ffb48df990e8cc7a02d2247a7982504579b150876",
+      "adapter_config.json": "4a413e40f36c180a801e75764e86f747631227f5468af23c3c2fceeb03c15d77",
+      "eval_summary.json": "cefa65be812ca73b72efa935af6cd48710c41992b354e7c3664772797bd5b213"
+    },
+    "description": "Adaptateur LoRA Qwen2.5-3B extraction (C5). Dossier Drive partage en lecture par lien ; trois fichiers verifies par SHA256 localement."
   }
 }

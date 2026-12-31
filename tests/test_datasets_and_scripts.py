@@ -57,14 +57,18 @@ def test_corpus_sources_c6_and_inventory_when_populated() -> None:
         assert src["url"].startswith(("http://", "https://"))
         assert src["licence"].strip()
 
+    pdfs = [
+        p for p in (ROOT_DIR / "data" / "corpus" / "pdfs").glob("*.pdf")
+        if download_corpus._is_valid_pdf(p)
+    ]
+    if len(pdfs) < 20:
+        pytest.skip("Corpus RAG non téléchargé dans cet environnement")
+
     inv = ROOT_DIR / "data" / "corpus" / "corpus_inventory.csv"
     assert inv.is_file()
     with inv.open("r", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    if rows:
-        assert len(rows) >= 20
-        pdfs = [p for p in (ROOT_DIR / "data" / "corpus" / "pdfs").glob("*.pdf") if p.stat().st_size >= 10_000]
-        assert len(pdfs) >= 20
+    assert len(rows) >= 20
 
 
 def test_fictif_definitions_30_ouvrages_10_priority_400_notes() -> None:

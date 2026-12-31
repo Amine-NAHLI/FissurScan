@@ -36,17 +36,22 @@ export default function PlanningBoard() {
     if (priorite) params.set("priorite", priorite);
     if (dateVisite) params.set("date", dateVisite);
     const query = params.toString();
-    setLoading(true);
-    readJson(`/api/ouvrages${query ? `?${query}` : ""}`)
-      .then((payload) => {
-        setOuvrages(payload.ouvrages || []);
-        setError("");
-      })
-      .catch((err) => {
-        setOuvrages([]);
-        setError(err.message || "Impossible de charger la carte fictive.");
-      })
-      .finally(() => setLoading(false));
+    const load = () => {
+      setLoading(true);
+      readJson(`/api/ouvrages${query ? `?${query}` : ""}`)
+        .then((payload) => {
+          setOuvrages(payload.ouvrages || []);
+          setError("");
+        })
+        .catch((err) => {
+          setOuvrages([]);
+          setError(err.message || "Impossible de charger la carte fictive.");
+        })
+        .finally(() => setLoading(false));
+    };
+    load();
+    window.addEventListener("fissurscan:planning-updated", load);
+    return () => window.removeEventListener("fissurscan:planning-updated", load);
   }, [priorite, dateVisite]);
 
   useEffect(() => {
@@ -55,18 +60,23 @@ export default function PlanningBoard() {
       return undefined;
     }
     let cancelled = false;
-    readJson(`/api/history/${selectedId}`)
-      .then((payload) => {
-        if (!cancelled) setDetail(payload);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setDetail(null);
-          setError(err.message || "Historique indisponible.");
-        }
-      });
+    const load = () => {
+      readJson(`/api/history/${selectedId}`)
+        .then((payload) => {
+          if (!cancelled) setDetail(payload);
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setDetail(null);
+            setError(err.message || "Historique indisponible.");
+          }
+        });
+    };
+    load();
+    window.addEventListener("fissurscan:planning-updated", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("fissurscan:planning-updated", load);
     };
   }, [selectedId]);
 
